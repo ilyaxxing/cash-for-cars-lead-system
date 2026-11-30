@@ -41,9 +41,9 @@ page:
   description: 'Une démo qui fonctionne : le formulaire que remplit un vendeur après avoir scanné votre code ou touché votre lien, et l''app où la demande arrive par notification.'
   badge: Démo
   kicker_hero: Pour les acheteurs de véhicules d'occasion
-  h1: Appelez plus vite. <em>Achetez plus d'autos.</em>
-  lead: Mettez votre QR code sur des cartes, des autocollants, des affiches et chez des garages partenaires, ou ajoutez votre lien à votre fiche Google Maps. Dès qu'un vendeur laisse ses coordonnées, une notification arrive sur votre téléphone, et vous l'appelez pendant qu'il cherche encore un acheteur.
-  try_button: Essayez vous-même ↓
+  h1: Faites grandir votre entreprise <em>de rachat de véhicules.</em>
+  lead: Avec un outil aux couleurs de votre entreprise, recevez les demandes des vendeurs, gérez vos offres d’achat et suivez les résultats de vos campagnes. Tout est réuni dans une application qui évolue avec votre entreprise.
+  try_button: Essayer la démo ↓
   card_front_alt: 'Une carte d''exemple, recto : On rachète votre auto, avec un QR code'
   card_back_alt: 'Une carte d''exemple, verso : ce que nous rachetons, le QR code à nouveau et le numéro de téléphone'
   card_color: Couleur de la carte
