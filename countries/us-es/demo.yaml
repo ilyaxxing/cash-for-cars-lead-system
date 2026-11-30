@@ -41,11 +41,18 @@ page:
   description: 'Una demo que funciona: el formulario que llena un vendedor al escanear su código o tocar su enlace, y la app donde llega el prospecto con una notificación.'
   badge: Demo
   kicker_hero: Para compradores de autos usados
-  h1: Llame antes. <em>Compre más autos.</em>
-  lead: Ponga su código QR en tarjetas, calcomanías, letreros y en talleres aliados, o agregue su enlace a su perfil de Google Maps. En cuanto un vendedor deja sus datos, le llega una notificación al teléfono y usted llama mientras él todavía busca comprador.
-  try_button: Pruébelo usted mismo ↓
+  h1: Haga crecer su negocio <em>de compra de autos.</em>
+  lead: Con un sistema propio y con su marca, puede recibir solicitudes de vendedores, gestionar ofertas de compra y ver qué campañas dan resultado. Todo en una aplicación que crece con su negocio.
+  try_button: Pruebe la demo ↓
   card_front_alt: 'Una tarjeta de ejemplo, frente: Compramos su auto, con un código QR'
   card_back_alt: 'Una tarjeta de ejemplo, reverso: qué compramos, el código QR otra vez y el teléfono'
+  card_color: Color de la tarjeta
+  shade_lime: Lima
+  shade_yellow: Amarillo girasol
+  shade_orange: Mandarina
+  shade_red: Coral
+  shade_blue: Azul cielo
+  shade_mint: Menta
   card_caption: Una tarjeta de ejemplo. La suya lleva su nombre, teléfono y color.
   kicker_places: Un código, cualquier lugar
   h2_places: Vea qué lugares le traen vendedores.

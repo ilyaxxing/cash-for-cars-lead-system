@@ -42,11 +42,18 @@ page:
   description: 'Una demo que funciona: el formulario que rellena un vendedor al escanear tu código o tocar tu enlace, y la app donde llega la solicitud con una notificación.'
   badge: Demo
   kicker_hero: Para compradores de coches usados
-  h1: Llama antes. <em>Compra más coches.</em>
-  lead: Pon tu código QR en tarjetas, pegatinas, carteles y en talleres colaboradores, o añade tu enlace a tu ficha de Google Maps. En cuanto un vendedor deja sus datos, te llega una notificación al móvil y llamas mientras aún busca comprador.
-  try_button: Pruébalo tú mismo ↓
+  h1: Haz crecer tu negocio <em>de compra de coches.</em>
+  lead: Con un sistema propio y con tu marca, puedes recibir solicitudes de vendedores, gestionar ofertas de compra y ver qué campañas dan resultado. Todo en una aplicación que crece con tu negocio.
+  try_button: Prueba la demo ↓
   card_front_alt: 'Una tarjeta de ejemplo, anverso: Compramos coches, con un código QR'
   card_back_alt: 'Una tarjeta de ejemplo, reverso: qué compramos, el código QR otra vez y el teléfono'
+  card_color: Color de la tarjeta
+  shade_lime: Lima
+  shade_yellow: Amarillo girasol
+  shade_orange: Mandarina
+  shade_red: Coral
+  shade_blue: Azul cielo
+  shade_mint: Menta
   card_caption: Una tarjeta de ejemplo. La tuya lleva tu nombre, tu teléfono y tu color.
   kicker_places: Un código, cualquier sitio
   h2_places: Mira qué sitios te traen vendedores.

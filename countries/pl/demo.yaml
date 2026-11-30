@@ -42,11 +42,18 @@ page:
   description: 'Działające demo: formularz, który sprzedający wypełnia po zeskanowaniu Twojego kodu lub kliknięciu Twojego linku, i aplikacja, w której zgłoszenie przychodzi jako powiadomienie.'
   badge: Demo
   kicker_hero: Dla skupów samochodów
-  h1: Dzwoń szybciej. <em>Skupuj więcej aut.</em>
-  lead: Umieść swój kod QR na wizytówkach, naklejkach, tablicach i u warsztatów partnerskich albo dodaj link do profilu firmy w Mapach Google. Gdy tylko sprzedający zostawi kontakt, dostajesz powiadomienie na telefon i dzwonisz, póki on wciąż szuka kupca.
-  try_button: Wypróbuj sam ↓
+  h1: Rozwijaj swój biznes <em>w skupie aut.</em>
+  lead: We własnym systemie pod marką swojej firmy odbierasz zgłoszenia od sprzedających, zarządzasz ofertami zakupu i sprawdzasz, które reklamy przynoszą efekty. Wszystko w jednej aplikacji, która rośnie razem z Twoją firmą.
+  try_button: Wypróbuj demo ↓
   card_front_alt: 'Przykładowa wizytówka, przód: Kupimy Twoje auto, z kodem QR'
   card_back_alt: 'Przykładowa wizytówka, tył: co kupujemy, znowu kod QR i numer telefonu'
+  card_color: Kolor wizytówki
+  shade_lime: Limonkowy
+  shade_yellow: Słonecznikowy
+  shade_orange: Mandarynkowy
+  shade_red: Koralowy
+  shade_blue: Błękitny
+  shade_mint: Miętowy
   card_caption: Przykładowa wizytówka. Twoja ma Twoje imię, numer i kolor.
   kicker_places: Jeden kod, dowolne miejsce
   h2_places: Zobacz, które miejsca przynoszą sprzedających.

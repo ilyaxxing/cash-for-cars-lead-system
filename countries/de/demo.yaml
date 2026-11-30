@@ -42,11 +42,18 @@ page:
   description: 'Eine funktionierende Demo: das Formular, das ein Verkäufer nach dem Scannen Ihres Codes oder einem Tipp auf Ihren Link ausfüllt, und die App, in der die Anfrage per Push ankommt.'
   badge: Demo
   kicker_hero: Für Autoankäufer
-  h1: Rufen Sie schneller an. <em>Kaufen Sie mehr Autos.</em>
-  lead: Bringen Sie Ihren QR-Code auf Karten, Aufkleber, Schilder und zu Partnerwerkstätten, oder setzen Sie Ihren Link in Ihren Google-Maps-Eintrag. Sobald ein Verkäufer seine Kontaktdaten hinterlässt, kommt eine Push-Meldung auf Ihr Handy, und Sie rufen an, während er noch einen Käufer sucht.
-  try_button: Selbst ausprobieren ↓
+  h1: Bringen Sie Ihren Autoankauf <em>auf Wachstumskurs.</em>
+  lead: Mit einem System unter Ihrer eigenen Marke erfassen Sie Anfragen von Verkäufern, verwalten Kaufangebote und sehen, welche Werbemaßnahmen sich lohnen. Alles in einer Anwendung, die mit Ihrem Geschäft wächst.
+  try_button: Demo ausprobieren ↓
   card_front_alt: 'Eine Beispielkarte, Vorderseite: Wir kaufen alle Autos, mit QR-Code'
   card_back_alt: 'Eine Beispielkarte, Rückseite: was wir kaufen, noch einmal der QR-Code und die Telefonnummer'
+  card_color: Kartenfarbe
+  shade_lime: Limettengrün
+  shade_yellow: Sonnengelb
+  shade_orange: Mandarine
+  shade_red: Koralle
+  shade_blue: Himmelblau
+  shade_mint: Mintgrün
   card_caption: Eine Beispielkarte. Ihre trägt Ihren Namen, Ihre Nummer und Ihre Farbe.
   kicker_places: Ein Code, jeder Ort
   h2_places: Sehen Sie, welche Orte Ihnen Verkäufer bringen.
