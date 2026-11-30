@@ -267,7 +267,20 @@ export function install() {
   }
   const normalize = (answers: Record<string, Value>) =>
     typeof answers.phone === 'string' ? { ...answers, phone: normalizePhone(answers.phone) ?? answers.phone } : answers
-  const backend = new Backend(data, config, announce, normalize, () => new Date(), country.sources)
+  const formUrl = new URL(`index.html${business().query}`, config.privacyUrl)
+  const placementsKey = `demo-placements:${formUrl.href}`
+  storage((store) => {
+    const saved = store.getItem(placementsKey)
+    if (saved) data.placements = JSON.parse(saved)
+    const hidden = store.getItem(placementsKey + ':archived')
+    if (hidden) data.archivedSources = JSON.parse(hidden)
+  })
+  const backend = new Backend(data, config, announce, normalize, () => new Date(), country.sources, formUrl.href,
+    (labels, archived) => storage((store) => {
+      store.setItem(placementsKey, JSON.stringify(labels))
+      store.setItem(placementsKey + ':archived', JSON.stringify(archived))
+    }))
+
   routeFetch(backend)
   document.addEventListener(
     'click',

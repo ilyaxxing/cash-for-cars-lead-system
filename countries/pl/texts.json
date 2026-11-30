@@ -462,6 +462,7 @@
   },
   "dashboard": {
     "nav": {
+      "sources": "Źródła",
       "leads": "Zgłoszenia",
       "stats": "Statystyki",
       "settings": "Ustawienia",
@@ -593,6 +594,30 @@
       "note_deleted": "Usunięto notatkę",
       "undo": "Cofnij",
       "failed": "Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "qr": {
+      "title": "Linki i kody QR",
+      "show": "Pokaż QR",
+      "manage": "Edytuj źródło",
+      "remove": "Usunąć źródło?",
+      "remove_hint": "„{name}” zniknie z listy. Linki i wydrukowane kody nadal będą działać, a zgłoszenia będą przypisywane do tego źródła w statystykach.",
+      "apply": "Zapisz nazwę",
+      "share": "Udostępnij QR",
+      "loading": "Wczytywanie…",
+      "empty": "Dodaj źródło, aby uzyskać link i kod QR.",
+      "duplicate": "Ta nazwa jest już zajęta.",
+      "retry": "Spróbuj ponownie",
+      "add": "Dodaj źródło",
+      "codes": "Kody QR",
+      "name": "Nazwa źródła",
+      "create": "Utwórz źródło",
+      "source": "Źródło",
+      "link": "Link do formularza",
+      "save": "Zapisz kod QR",
+      "print": "Pobierz do druku (SVG)",
+      "copy": "Kopiuj link",
+      "failed": "Nie udało się wczytać lub zapisać źródła. Spróbuj ponownie.",
+      "domain": "Podłącz domenę firmy, aby tworzyć kody QR."
     },
     "stats": {
       "title": "Statystyki",

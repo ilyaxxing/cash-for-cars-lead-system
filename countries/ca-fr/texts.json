@@ -462,6 +462,7 @@
   },
   "dashboard": {
     "nav": {
+      "sources": "Sources",
       "leads": "Demandes",
       "stats": "Statistiques",
       "settings": "Paramètres",
@@ -593,6 +594,30 @@
       "note_deleted": "Note supprimée",
       "undo": "Annuler",
       "failed": "Enregistrement impossible. Vérifiez votre connexion et réessayez."
+    },
+    "qr": {
+      "title": "Liens et codes QR",
+      "show": "Voir le QR",
+      "manage": "Modifier la source",
+      "remove": "Supprimer la source ?",
+      "remove_hint": "« {name} » sera retirée de la liste. Les liens et les codes imprimés fonctionneront toujours et les demandes resteront associées à cette source dans les statistiques.",
+      "apply": "Enregistrer le nom",
+      "share": "Partager le QR",
+      "loading": "Chargement…",
+      "empty": "Ajoutez une source pour obtenir un lien et un code QR.",
+      "duplicate": "Ce nom est déjà utilisé.",
+      "retry": "Réessayer",
+      "add": "Ajouter une source",
+      "codes": "Codes QR",
+      "name": "Nom de la source",
+      "create": "Créer la source",
+      "source": "Source",
+      "link": "Lien du formulaire",
+      "save": "Enregistrer le code QR",
+      "print": "Télécharger pour impression (SVG)",
+      "copy": "Copier le lien",
+      "failed": "Impossible de charger ou d’enregistrer la source. Réessayez.",
+      "domain": "Connectez le domaine de l’entreprise pour créer des codes QR."
     },
     "stats": {
       "title": "Statistiques",

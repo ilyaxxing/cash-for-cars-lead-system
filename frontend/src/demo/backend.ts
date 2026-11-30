@@ -42,6 +42,8 @@ export interface DemoData {
   nextId: number
   signedIn: boolean
   pushOn: boolean
+  archivedSources?: string[]
+  placements?: Record<string, string>
 }
 
 // What the server would send to the owner's phone.
@@ -80,6 +82,8 @@ export class Backend {
     private readonly now: () => Date = () => new Date(),
     // The demo business's own placements (SOURCE_LABELS on a real instance).
     private readonly sourceLabels: Record<string, string> = {},
+    private readonly formUrl?: string,
+    private readonly savePlacements?: (labels: Record<string, string>, archived: string[]) => void,
   ) {
     this.t = createTranslator(config.messages)
     this.money = new Intl.NumberFormat(`${config.locale}-${config.preset.phone_region}`, {
@@ -106,6 +110,10 @@ export class Backend {
       ['POST', /^\/api\/auth\/login$/, () => this.signIn(true)],
       ['POST', /^\/api\/auth\/logout$/, () => this.signIn(false)],
       ['POST', /^\/api\/auth\/password$/, () => ({ status: 200, body: { ok: true } })],
+      ['GET', /^\/api\/owner\/sources$/, () => this.owner(() => ({ status: 200, body: this.placements() }))],
+      ['POST', /^\/api\/owner\/sources$/, (_m, _q, body) => this.owner(() => this.createPlacement(body))],
+      ['PATCH', /^\/api\/owner\/sources\/([a-zA-Z0-9_-]+)$/, (m, _q, body) => this.owner(() => this.editPlacement(m[1], body))],
+      ['DELETE', /^\/api\/owner\/sources\/([a-zA-Z0-9_-]+)$/, (m) => this.owner(() => this.editPlacement(m[1]))],
       ['GET', /^\/api\/owner\/leads$/, (_m, query) => this.owner(() => this.list(query))],
       ['GET', new RegExp(`^/api/owner/leads/${id}$`), (m) => this.owner(() => this.detail(Number(m[1])))],
       [
@@ -420,7 +428,49 @@ export class Backend {
     }
   }
 
+  private placements() {
+    const labels = { card: this.t('sources.card'), ...this.sourceLabels, ...this.data.placements }
+    const hidden = new Set(['test', 'direct', 'other', ...(this.data.archivedSources ?? [])])
+    const counts = new Map<string, number>()
+    for (const lead of this.data.leads) counts.set(lead.source, (counts.get(lead.source) ?? 0) + 1)
+    return Object.entries(labels).filter(([code]) => !hidden.has(code)).map(([code, name]) => {
+      const url = new URL(this.formUrl ?? 'https://example.com/')
+      url.searchParams.set('src', code)
+      return { code, name, url: url.href, count: counts.get(code) ?? 0 }
+    })
+  }
+
+  private createPlacement(body: Record<string, unknown>): Reply {
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    if (!name || name.length > 80) return { status: 422 }
+    let item = this.placements().find((p) => p.name.toLowerCase() === name.toLowerCase())
+    if (!item) {
+      const code = 'p_' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('')
+      this.data.placements = { ...this.data.placements, [code]: name }
+      this.savePlacements?.(this.data.placements, this.data.archivedSources ?? [])
+      item = this.placements().find((p) => p.code === code)
+    }
+    return { status: 200, body: item }
+  }
+
+  private editPlacement(code: string, body?: Record<string, unknown>): Reply {
+    const sources = this.placements()
+    const item = sources.find((p) => p.code === code)
+    if (!item) return { status: body ? 404 : 204 }
+    const name = body ? String(body.name ?? '').trim() : item.name
+    if (!name || name.length > 80) return { status: 422 }
+    if (body && sources.some((p) => p.code !== code && p.name.toLowerCase() === name.toLowerCase())) {
+      return { status: 409, body: { detail: 'name_taken' } }
+    }
+    this.data.placements = { ...this.data.placements, [code]: name }
+    if (!body) this.data.archivedSources = [...(this.data.archivedSources ?? []), code]
+    this.savePlacements?.(this.data.placements, this.data.archivedSources ?? [])
+    return body ? { status: 200, body: { ...item, name } } : { status: 204 }
+  }
+
   private sourceLabel(source: string): string {
+    const placements = this.data.placements
+    if (placements && Object.hasOwn(placements, source)) return placements[source]
     if (source in this.sourceLabels) return this.sourceLabels[source]
     const label = this.t(`sources.${source}`)
     return label === `sources.${source}` ? this.t('sources.other') : label

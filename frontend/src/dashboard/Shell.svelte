@@ -10,11 +10,12 @@
   import NavIcon from './NavIcon.svelte'
   import SettingsPage from './SettingsPage.svelte'
   import type { DashboardState, Screen } from './state.svelte'
+  import SourceManager from './SourceManager.svelte'
   import StatsPage from './StatsPage.svelte'
 
   const dash = getContext<DashboardState>('dashboard')
   const t = dash.t
-  const screens: Screen[] = ['leads', 'stats', 'settings']
+  const screens: Screen[] = ['leads', 'stats', 'sources', 'settings']
   let main: HTMLElement | undefined = $state()
 
   function go(screen: Screen) {
@@ -81,6 +82,8 @@
       <LeadsPage />
     {:else if dash.screen === 'stats'}
       <StatsPage />
+    {:else if dash.screen === 'sources'}
+      <SourceManager />
     {:else}
       <SettingsPage />
     {/if}
@@ -307,7 +310,7 @@
   .bottom {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     padding: 6px 8px max(10px, env(safe-area-inset-bottom));
     background: var(--bg-deep);
     border-top: 1px solid #1f2121;
