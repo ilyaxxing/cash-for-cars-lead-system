@@ -53,10 +53,10 @@ page:
   title: Car Buyout · Call sooner
   description: 'A working demo: the form a seller fills in after scanning your code or tapping your link, and the app where the lead arrives with a push.'
   badge: Demo
-  kicker_hero: For cash-for-cars buyers
-  h1: Call sooner. <em>Buy more cars.</em>
-  lead: Put your QR code on cards, stickers, signs and at partner shops, or add your link to your Google Maps listing. The moment a seller leaves their contacts, a push hits your phone, so you call while they're still looking for a buyer.
-  try_button: Try it yourself ↓
+  kicker_hero: For car buyers
+  h1: Turn your car buying <em>into a scalable business.</em>
+  lead: Your own branded system for capturing leads, managing car offers, and tracking marketing performance. Everything in one place, built to grow with your business.
+  try_button: Try the demo ↓
   card_front_alt: 'A sample card, front: We buy all cars, with a QR code'
   card_back_alt: 'A sample card, back: what is bought, the QR code again and the phone number'
   card_color: Card color
