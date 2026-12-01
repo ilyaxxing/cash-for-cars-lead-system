@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getContext, onMount, tick } from 'svelte'
+  import CopyButton from './CopyButton.svelte'
   import * as api from './api'
   import { placementQR } from './placement-qr'
   import type { DashboardState } from './state.svelte'
@@ -18,7 +19,6 @@
   let dialog: HTMLDialogElement
   let input = $state<HTMLInputElement>()
   let assets = $state<Awaited<ReturnType<typeof placementQR>> | null>(null)
-  let copied = $state(false)
   let qrAttempt = $state(0)
   const sorted = $derived([...sources].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, dash.config.locale)))
 
@@ -41,7 +41,6 @@
   async function open(next: Mode, item: api.Placement | null = null) {
     selected = item
     draft = item?.name ?? ''
-    copied = false
     mode = next
     error = ''
     await tick()
@@ -87,14 +86,6 @@
     finally { busy = false }
   }
 
-  async function copy(item: api.Placement) {
-    try {
-      await navigator.clipboard.writeText(item.url)
-      if (mode === 'qr') copied = true
-      else dash.flash(t('dashboard.lead.copied'))
-    } catch { await open('link', item) }
-  }
-
   $effect(() => {
     const item = selected
     if (mode !== 'qr' || !item) return
@@ -120,6 +111,10 @@
   }
 </script>
 
+{#snippet copyLink(item: api.Placement)}
+  <CopyButton value={item.url} label={t('dashboard.qr.copy')} confirmation={t('dashboard.lead.copied')} link onBlocked={() => open('link', item)} />
+{/snippet}
+
 <section class="library" class:desktop={dash.desk}>
   <header>
     <h1>{t('dashboard.qr.title')}</h1>
@@ -137,9 +132,11 @@
         <li>
           <div class="info"><h2>{item.name}</h2><span>{t('dashboard.nav.leads')} <b>{item.count}</b></span></div>
           <div class="actions">
-            <button onclick={() => copy(item)}>{t('dashboard.qr.copy')}</button>
+            {@render copyLink(item)}
             <button onclick={() => open('qr', item)}>{t('dashboard.qr.show')}</button>
-            <button class="more" aria-label={t('dashboard.qr.manage') + ' · ' + item.name} title={t('dashboard.qr.manage')} onclick={() => open('edit', item)}>···</button>
+            <button class="more" aria-label={t('dashboard.qr.manage') + ' · ' + item.name} title={t('dashboard.qr.manage')} onclick={() => open('edit', item)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1 12-12a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z" /></svg>
+            </button>
           </div>
         </li>
       {/each}
@@ -172,7 +169,7 @@
         {:else if !error}<span>{t('dashboard.qr.loading')}</span>{/if}
       </div>
       <div class="downloads">
-        <button aria-live="polite" onclick={() => selected && copy(selected)}>{t(copied ? 'dashboard.lead.copied' : 'dashboard.qr.copy')}</button>
+        {@render copyLink(selected)}
         {#if assets}
           {#if navigator.canShare?.({ files: [assets.file] })}<button onclick={share}>{t('dashboard.qr.share')}</button>{/if}
           <a href={assets.png} download={assets.file.name}>{t('dashboard.qr.save')} · PNG</a>
