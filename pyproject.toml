@@ -1,6 +1,6 @@
 [project]
 name = "cash-for-cars-lead-system"
-version = "0.1.0"
+version = "1.0.0"
 description = "Lead intake for cash-for-cars buyers: QR card, mobile seller form, push alerts, owner dashboard"
 readme = "README.md"
 license = "MIT"

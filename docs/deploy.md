@@ -41,7 +41,7 @@ somewhere safe, such as a password manager. Fill in at least:
 | `OWNER_PASSWORD` | Initial dashboard password. The installer shares it through a password manager. The owner replaces it before opening the dashboard. |
 | `TIMEZONE` | The owner's time zone, for dates and statistics. |
 | `VAPID_SUBJECT` | `mailto:` the client's email. Push services use it to report problems. |
-| `SOURCE_LABELS` | Names for every place besides the business card, printed (a QR code) or online (a link), e.g. `sticker:Car sticker,maps:Google Maps`. See [QR codes](#qr-codes). |
+| `SOURCE_LABELS` | Names for printed or online sources configured during installation, e.g. `sticker:Car sticker,maps:Google Maps`. See [QR codes](#qr-codes). |
 
 Leave `SECRET_KEY`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` empty: the
 first deploy generates them and saves them into the file. Never change them
@@ -98,12 +98,10 @@ marks it **Test** in the dashboard and keeps it out of the statistics.
 ## Updating
 
 **Installing for a client**, with no code changes of your own: move to the
-newest release and run the same command again. There are no checks to run:
+newest release using [the setup instructions](../SETUP.md#select-the-release), then run the same command again. There are no checks to run:
 they need Node, Docker and gitleaks, which an installer does not.
 
 ```bash
-git fetch --tags
-git checkout "$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
 .venv/bin/pip install -q -r requirements.txt
 .venv/bin/python tools/deploy.py clients/acme.env
 ```
@@ -165,8 +163,7 @@ This writes `qr/<domain>-<source>.svg` for the print shop and a `.png`
 preview; `--link-only` prints the link and writes nothing, for a map listing,
 a social profile or a post in a local group. The address comes from the file's
 `PUBLIC_URL` (`--url` overrides it) and the place names from its
-`SOURCE_LABELS`: a label the file does not name is flagged, since the
-dashboard would show it as Other. Business card codes point at `/v`, which
+`SOURCE_LABELS`: the command flags labels missing from the file. The owner can also add a source and get its QR code or link in the dashboard. Business card codes point at `/v`, which
 labels the lead "Business Card"; every other place uses `/?src=<source>`, so
 statistics count each one apart. The command uses error correction H and the
 standard quiet zone, and refuses a code whose modules would print smaller
