@@ -4,7 +4,7 @@ Who buys this system, what you sell, what to charge, where the clients are,
 and the other niches and countries it fits. The short version is in the
 [README](../README.md).
 
-![The seller's form and the buyer's app on six phone screens](media/screens.png)
+![Six demo screens showing the seller form, incoming leads, seller contact, statistics, and source links with QR codes](media/screens.png)
 
 ## Who buys it
 
