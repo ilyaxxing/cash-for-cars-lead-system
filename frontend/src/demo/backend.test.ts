@@ -287,3 +287,30 @@ describe('the demo leads', () => {
     for (const place of month.sources) expect(place.purchased, `${code} ${place.source}`).toBeGreaterThan(0)
   })
 })
+
+it('keeps a demo placement available before its first lead and credits that lead by name', () => {
+  const { call } = setup()
+  const name = 'Partner shop'
+  const path = '/api/owner/sources'
+  const item = call('POST', path, { name }).body as { code: string; url: string }
+  expect(new URL(item.url).searchParams.get('src')).toBe(item.code)
+  expect(call('POST', path, { name }).body).toEqual(item)
+  expect(call('GET', path).body).toContainEqual(item)
+  call('POST', '/api/leads', { answers: ANSWERS, source: item.code })
+  const stats = call('GET', '/api/owner/stats?period=all').body as Stats
+  expect(stats.sources).toContainEqual({ source: item.code, label: name, leads: 1, purchased: 0 })
+})
+
+it('renames and removes the demo card while its original link still credits the same source', () => {
+  const { call } = setup()
+  const path = '/api/owner/sources'
+  const card = (call('GET', path).body as { url: string }[])[0]
+  call('POST', '/api/leads', { answers: ANSWERS, source: 'card' })
+  expect(call('PATCH', path + '/card', { name: 'Counter' }).body).toMatchObject({ url: card.url, count: 1 })
+  expect(call('DELETE', path + '/card').status).toBe(204)
+  expect(call('GET', path).body).toEqual([])
+  const fresh = call('POST', path, { name: 'Counter' }).body as { code: string }
+  expect(fresh.code).not.toBe('card')
+  const stats = call('GET', '/api/owner/stats?period=all').body as Stats
+  expect(stats.sources).toContainEqual({ source: 'card', label: 'Counter', leads: 1, purchased: 0 })
+})

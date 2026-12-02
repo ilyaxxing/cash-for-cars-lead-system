@@ -1,4 +1,4 @@
-// State of the owner dashboard: sign-in, the three screens, the open lead,
+// State of the owner dashboard: sign-in, the screens, the open lead,
 // toasts and dialogs. Addresses follow the screen (/app/leads/42,
 // /app/stats), so a notification can open a lead directly and the phone's
 // back gesture closes it.
@@ -9,7 +9,7 @@ import * as api from './api'
 import { createFormatter, type Formatter } from './format'
 import * as push from './push'
 
-export type Screen = 'leads' | 'stats' | 'settings'
+export type Screen = 'leads' | 'stats' | 'sources' | 'settings'
 // new_password: signed in with the password that was handed over, which has to
 // be replaced first.
 export type AuthState = 'checking' | 'signed_out' | 'new_password' | 'signed_in' | 'logged_out'
@@ -41,6 +41,7 @@ export interface Toast {
 }
 
 export class DashboardState {
+  private readonly staticDemo = !!document.getElementById('demo-data')
   readonly config: AppConfig
   readonly present: Presenter
   readonly t
@@ -88,7 +89,7 @@ export class DashboardState {
       yesterday: (time) => this.t('dashboard.time.yesterday', { time }),
     })
     const remembered = read(SCREEN_KEY)
-    if (remembered === 'stats' || remembered === 'settings') this.screen = remembered
+    if (remembered === 'sources' || remembered === 'stats' || remembered === 'settings') this.screen = remembered
   }
 
   // --- session -----------------------------------------------------------------
@@ -98,7 +99,7 @@ export class DashboardState {
     // Messages from the service worker: a tapped notification, a new lead.
     navigator.serviceWorker?.addEventListener('message', (event: MessageEvent) => {
       if (event.data?.type === 'open' && typeof event.data.path === 'string') {
-        history.pushState(null, '', event.data.path)
+        this.navigate(event.data.path)
         this.applyLocation()
       }
       if (event.data?.type === 'refresh' && this.auth === 'signed_in') void this.refresh()
@@ -190,7 +191,7 @@ export class DashboardState {
   // --- navigation --------------------------------------------------------------
 
   private applyLocation() {
-    const path = location.pathname.replace(/\/+$/, '')
+    const path = (this.staticDemo ? location.hash.slice(1) : location.pathname).replace(/\/+$/, '')
     const lead = /^\/app\/leads\/(\d+)$/.exec(path)
     if (lead) {
       this.screen = 'leads'
@@ -201,12 +202,14 @@ export class DashboardState {
     this.detail = null
     this.lightbox = null
     if (path === '/app/stats') this.screen = 'stats'
+    else if (path === '/app/sources') this.screen = 'sources'
     else if (path === '/app/settings') this.screen = 'settings'
-    else if (path === '/app/leads') this.screen = 'leads'
+    else if (path === '/app/leads' || path === '/app') this.screen = 'leads'
   }
 
   private navigate(path: string) {
-    if (location.pathname !== path) history.pushState(null, '', path)
+    const url = this.staticDemo ? '#' + path : path
+    if ((this.staticDemo ? location.hash : location.pathname) !== url) history.pushState(null, '', url)
   }
 
   go(screen: Screen) {

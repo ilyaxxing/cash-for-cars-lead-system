@@ -468,6 +468,7 @@
   },
   "dashboard": {
     "nav": {
+      "sources": "Fontes",
       "leads": "Pedidos",
       "stats": "Estatísticas",
       "settings": "Ajustes",
@@ -599,6 +600,30 @@
       "note_deleted": "Anotação apagada",
       "undo": "Desfazer",
       "failed": "Não deu para salvar. Verifique a conexão e tente de novo."
+    },
+    "qr": {
+      "title": "Links e códigos QR",
+      "show": "Ver QR",
+      "manage": "Editar fonte",
+      "remove": "Remover fonte?",
+      "remove_hint": "“{name}” sairá da lista. Links e códigos impressos continuarão funcionando e os contatos continuarão vinculados à fonte nas estatísticas.",
+      "apply": "Salvar nome",
+      "share": "Compartilhar QR",
+      "loading": "Carregando…",
+      "empty": "Adicione uma fonte para obter um link e um código QR.",
+      "duplicate": "Este nome já está em uso.",
+      "retry": "Tentar novamente",
+      "add": "Adicionar origem",
+      "codes": "Códigos QR",
+      "name": "Nome da origem",
+      "create": "Criar origem",
+      "source": "Origem",
+      "link": "Link do formulário",
+      "save": "Salvar código QR",
+      "print": "Baixar para impressão (SVG)",
+      "copy": "Copiar link",
+      "failed": "Não foi possível carregar ou salvar a origem. Tente novamente.",
+      "domain": "Conecte o domínio da empresa para criar códigos QR."
     },
     "stats": {
       "title": "Estatísticas",

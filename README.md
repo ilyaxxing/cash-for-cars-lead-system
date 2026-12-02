@@ -11,7 +11,7 @@ yours to sell. By [@ilyaxxing](https://instagram.com/ilyaxxing).
 
 Give a car buyer QR codes and links for their cards, signs and online
 listings. Sellers send their car through a short form, and the buyer gets a
-push on their phone in seconds, with every lead in one app.
+push on their phone in seconds, with every lead in one app. In Sources, the buyer can add, rename or remove a placement, copy its link and save a QR code for sharing or print.
 
 Suggested price: $300–600 per setup, plus optional monthly support. The
 business pays its own hosting and domain.

@@ -113,6 +113,20 @@ export const restoreNote = (id: number, noteId: number) =>
   call<Note>('POST', `/api/owner/leads/${id}/notes/${noteId}/restore`)
 export const getStats = (period: Stats['period']) => call<Stats>('GET', `/api/owner/stats?period=${period}`)
 
+export interface Placement {
+  count: number
+  code: string
+  name: string
+  url: string
+}
+
+export const getSources = () => call<Placement[]>('GET', '/api/owner/sources')
+export const createSource = (name: string) => call<Placement>('POST', '/api/owner/sources', { name })
+
+export const renameSource = (code: string, name: string) =>
+  call<Placement>('PATCH', `/api/owner/sources/${encodeURIComponent(code)}`, { name })
+export const deleteSource = (code: string) => call<void>('DELETE', `/api/owner/sources/${encodeURIComponent(code)}`)
+
 export interface PushStatus {
   configured: boolean
   publicKey: string

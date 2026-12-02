@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any, Literal
+from urllib.parse import urlsplit
+from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select, text
 
-from app.db.models import STATUSES, Lead, LeadEvent, Note, Photo
+from app import qr
+from app.db.models import STATUSES, Lead, LeadEvent, Note, Photo, Placement
 from app.preset.schema import Preset
 from app.services import dashboard
 from app.services import leads as lead_service
@@ -57,9 +61,119 @@ def note_json(note: Note) -> dict[str, Any]:
     return {"id": note.id, "text": note.text, "createdAt": iso(note.created_at)}
 
 
-def label_for(request: Request, source: str) -> str:
+async def placement_labels(request: Request, session: Session) -> dict[str, str]:
+    configured = request.app.state.settings.source_labels
+    stored = await session.execute(select(Placement.code, Placement.name).order_by(Placement.name))
+    return {**configured, **dict(stored.all())}
+
+
+def placement_base(request: Request) -> str:
+    base = request.app.state.settings.resolved_public_url
+    parts = urlsplit(base)
+    if parts.scheme != "https" or not parts.hostname or parts.hostname.endswith(qr.RAILWAY_HOSTS):
+        raise HTTPException(status_code=409, detail="public_domain_required")
+    return base
+
+
+class PlacementBody(BaseModel):
+    name: str = Field(max_length=80)
+
+
+class PlacementItem(BaseModel):
+    code: str
+    name: str
+    url: str
+    count: int
+
+
+async def active_sources(request: Request, session: Session) -> dict[str, str]:
     settings = request.app.state.settings
-    return source_label(source, settings.source_labels, request.app.state.messages)
+    labels = {
+        "card": source_label("card", settings.source_labels, request.app.state.messages),
+        **settings.source_labels,
+    }
+    for item in (await session.scalars(select(Placement))).all():
+        if item.archived:
+            labels.pop(item.code, None)
+        else:
+            labels[item.code] = item.name
+    return {code: name for code, name in labels.items() if code not in {"direct", "test", "other"}}
+
+
+@router.get("/sources")
+async def list_sources(owner: Owner, request: Request, session: Session) -> list[PlacementItem]:
+    base = placement_base(request)
+    labels = await active_sources(request, session)
+    counts = dict(
+        (await session.execute(select(Lead.source, func.count()).group_by(Lead.source))).all()
+    )
+    return [
+        PlacementItem(code=code, name=name, url=qr.link(base, code), count=counts.get(code, 0))
+        for code, name in labels.items()
+    ]
+
+
+async def write_sources(request: Request, session: Session) -> dict[str, str]:
+    # Serialize rare catalog edits, including overrides of config-only sources.
+    # Readers, lead intake and statistics do not take this lock.
+    await session.execute(text("LOCK TABLE placements IN SHARE ROW EXCLUSIVE MODE"))
+    return await active_sources(request, session)
+
+
+def source_name(body: PlacementBody) -> str:
+    if not (name := body.name.strip()):
+        raise HTTPException(status_code=422, detail="name_required")
+    return name
+
+
+async def save_source(session: Session, code: str, name: str, *, archived: bool = False) -> None:
+    await session.merge(Placement(code=code, name=name, archived=archived))
+    await session.commit()
+
+
+async def placement_item(session: Session, base: str, code: str, name: str) -> PlacementItem:
+    count = await session.scalar(select(func.count()).select_from(Lead).where(Lead.source == code))
+    return PlacementItem(code=code, name=name, url=qr.link(base, code), count=count or 0)
+
+
+@router.post("/sources")
+async def create_source(
+    body: PlacementBody, owner: Owner, request: Request, session: Session
+) -> PlacementItem:
+    base = placement_base(request)
+    name = source_name(body)
+    labels = await write_sources(request, session)
+    for code, label in labels.items():
+        if label.casefold() == name.casefold():
+            return await placement_item(session, base, code, label)
+    code = "p_" + uuid4().hex[:16]
+    await save_source(session, code, name)
+    return await placement_item(session, base, code, name)
+
+
+@router.patch("/sources/{code}")
+async def rename_source(
+    code: str, body: PlacementBody, owner: Owner, request: Request, session: Session
+) -> PlacementItem:
+    base = placement_base(request)
+    name = source_name(body)
+    labels = await write_sources(request, session)
+    if code not in labels:
+        raise HTTPException(status_code=404, detail="source_missing")
+    if any(
+        other != code and label.casefold() == name.casefold() for other, label in labels.items()
+    ):
+        raise HTTPException(status_code=409, detail="name_taken")
+    await save_source(session, code, name)
+    return await placement_item(session, base, code, name)
+
+
+@router.delete("/sources/{code}", status_code=204)
+async def remove_source(code: str, owner: Owner, request: Request, session: Session) -> Response:
+    labels = await write_sources(request, session)
+    if code in labels:
+        await save_source(session, code, labels[code], archived=True)
+    return Response(status_code=204)
 
 
 def answers_for(preset: Preset, lead: Lead, *, personal: bool) -> dict[str, Any]:
@@ -70,7 +184,9 @@ def answers_for(preset: Preset, lead: Lead, *, personal: bool) -> dict[str, Any]
     return values
 
 
-def card_json(request: Request, lead: Lead, photos: list[Photo]) -> dict[str, Any]:
+def card_json(
+    request: Request, lead: Lead, photos: list[Photo], labels: dict[str, str]
+) -> dict[str, Any]:
     preset = request.app.state.preset
     shown = ordered(preset, photos)
     return {
@@ -78,7 +194,7 @@ def card_json(request: Request, lead: Lead, photos: list[Photo]) -> dict[str, An
         "status": lead.status,
         "createdAt": iso(lead.created_at),
         "source": lead.source,
-        "sourceLabel": label_for(request, lead.source),
+        "sourceLabel": source_label(lead.source, labels, request.app.state.messages),
         "answers": answers_for(preset, lead, personal=False),
         "photoCount": len(shown),
         "photos": [photo_json(p) for p in shown[:CARD_PHOTOS]],
@@ -103,9 +219,10 @@ async def list_leads(
 ) -> dict[str, Any]:
     leads, more = await dashboard.list_leads(session, tab, q.strip(), offset)
     photos = await dashboard.photos_by_lead(session, [lead.id for lead in leads])
+    labels = await placement_labels(request, session)
     return {
         "counts": await dashboard.tab_counts(session),
-        "leads": [card_json(request, lead, photos[lead.id]) for lead in leads],
+        "leads": [card_json(request, lead, photos[lead.id], labels) for lead in leads],
         "hasMore": more,
     }
 
@@ -122,7 +239,7 @@ async def read_lead(
     preset = request.app.state.preset
     photos = (await dashboard.photos_by_lead(session, [lead.id]))[lead.id]
     return {
-        **card_json(request, lead, photos),
+        **card_json(request, lead, photos, await placement_labels(request, session)),
         "answers": answers_for(preset, lead, personal=lead.purged_at is None),
         "photos": [photo_json(p) for p in ordered(preset, photos)],
         "submittedAt": iso(lead.submitted_at),
@@ -206,6 +323,7 @@ async def stats(
     rows = [stats_service.Row(*row) for row in await dashboard.stats_rows(session)]
     settings = request.app.state.settings
     result = stats_service.compute(rows, period, lead_service.utcnow(), settings.tz)
+    labels = await placement_labels(request, session)
     for source in result["sources"]:
-        source["label"] = label_for(request, source["source"])
+        source["label"] = source_label(source["source"], labels, request.app.state.messages)
     return result

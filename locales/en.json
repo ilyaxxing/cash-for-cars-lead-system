@@ -462,6 +462,7 @@
   },
   "dashboard": {
     "nav": {
+      "sources": "Sources",
       "leads": "Leads",
       "stats": "Statistics",
       "settings": "Settings",
@@ -593,6 +594,30 @@
       "note_deleted": "Note deleted",
       "undo": "Undo",
       "failed": "Couldn't save. Check your connection and try again."
+    },
+    "qr": {
+      "title": "Links & QR codes",
+      "show": "Show QR",
+      "manage": "Edit source",
+      "remove": "Remove source?",
+      "remove_hint": "“{name}” will be removed from this list. Its links and printed codes still work, and leads keep their source in statistics.",
+      "apply": "Save name",
+      "share": "Share QR",
+      "loading": "Loading…",
+      "empty": "Add your first source to get a link and QR code.",
+      "duplicate": "This name is already in use.",
+      "retry": "Try again",
+      "add": "Add source",
+      "codes": "QR codes",
+      "name": "Source name",
+      "create": "Create source",
+      "source": "Source",
+      "link": "Seller link",
+      "save": "Save QR code",
+      "print": "Download for print (SVG)",
+      "copy": "Copy link",
+      "failed": "Couldn’t load or save the source. Please try again.",
+      "domain": "Connect the business’s public domain to create QR codes."
     },
     "stats": {
       "title": "Statistics",

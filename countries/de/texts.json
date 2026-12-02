@@ -462,6 +462,7 @@
   },
   "dashboard": {
     "nav": {
+      "sources": "Quellen",
       "leads": "Anfragen",
       "stats": "Statistik",
       "settings": "Einstellungen",
@@ -593,6 +594,30 @@
       "note_deleted": "Notiz gelöscht",
       "undo": "Rückgängig",
       "failed": "Speichern fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    },
+    "qr": {
+      "title": "Links und QR-Codes",
+      "show": "QR anzeigen",
+      "manage": "Quelle bearbeiten",
+      "remove": "Quelle entfernen?",
+      "remove_hint": "„{name}“ wird aus der Liste entfernt. Links und gedruckte Codes funktionieren weiterhin. Anfragen werden dieser Quelle in der Statistik weiter zugeordnet.",
+      "apply": "Namen speichern",
+      "share": "QR-Code teilen",
+      "loading": "Wird geladen…",
+      "empty": "Fügen Sie eine Quelle hinzu, um einen Link und einen QR-Code zu erhalten.",
+      "duplicate": "Dieser Name ist bereits vergeben.",
+      "retry": "Erneut versuchen",
+      "add": "Quelle hinzufügen",
+      "codes": "QR-Codes",
+      "name": "Name der Quelle",
+      "create": "Quelle erstellen",
+      "source": "Quelle",
+      "link": "Link zum Formular",
+      "save": "QR-Code speichern",
+      "print": "Druckdatei laden (SVG)",
+      "copy": "Link kopieren",
+      "failed": "Die Quelle konnte nicht geladen oder gespeichert werden. Bitte erneut versuchen.",
+      "domain": "Zum Erstellen von QR-Codes die Domain des Unternehmens verbinden."
     },
     "stats": {
       "title": "Statistik",

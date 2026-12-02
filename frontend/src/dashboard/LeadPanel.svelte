@@ -1,6 +1,7 @@
 <script lang="ts">
   // The open lead: status, photos, the car's answers, seller contact,
   // notes and activity. A side panel on wide screens, full screen on phones.
+  import CopyButton from './CopyButton.svelte'
   import { telegramUsername } from '../shared/telegram'
   import { getContext } from 'svelte'
   import { TEST_SOURCE } from '../form/engine'
@@ -17,7 +18,7 @@
   const STATUSES: Status[] = ['new', 'in_work', 'bought', 'rejected']
 
   let draft = $state('')
-  let copied = $state(false)
+  let phoneText = $state<HTMLSpanElement>()
   let scroller: HTMLDivElement | undefined = $state()
 
   const lead = $derived(dash.detail)
@@ -76,14 +77,13 @@
   const target = $derived(answer.href.startsWith('https:') ? '_blank' : undefined)
   const lastChange = $derived(lead?.events[0])
 
-  async function copyPhone() {
-    try {
-      await navigator.clipboard.writeText(phone)
-    } catch {
-      // clipboard blocked: the number is on screen anyway
-    }
-    copied = true
-    setTimeout(() => (copied = false), 1800)
+  function selectPhone() {
+    if (!phoneText) return
+    const range = document.createRange()
+    range.selectNodeContents(phoneText)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
   }
 
   async function submitNote() {
@@ -212,10 +212,12 @@
               <div class="contact-row split">
                 <span class="stack">
                   <span class="key">{t('dashboard.lead.phone')}</span>
-                  <span class="phone" class:missing={!phone}>{purged ? t('dashboard.lead.purged', { days: dash.config.retentionDays }) : phone ? formatPhone(phone) : t('dashboard.lead.not_provided')}</span>
+                  <span bind:this={phoneText} class="phone" class:missing={!phone}>{purged ? t('dashboard.lead.purged', { days: dash.config.retentionDays }) : phone ? formatPhone(phone) : t('dashboard.lead.not_provided')}</span>
                 </span>
                 {#if phone}
-                  <button class="copy" class:done={copied} aria-label={t('dashboard.lead.copy_aria')} onclick={copyPhone}>{copied ? t('dashboard.lead.copied') : t('dashboard.lead.copy')}</button>
+                  {#key lead.id}
+                    <CopyButton value={phone} label={t('dashboard.lead.copy_aria')} confirmation={t('dashboard.lead.copied')} onBlocked={selectPhone} />
+                  {/key}
                 {/if}
               </div>
               {#if emailField}
@@ -823,26 +825,6 @@
 
   .missing {
     color: var(--text-faint);
-  }
-
-  .copy {
-    flex: none;
-    height: 34px;
-    padding: 0 10px;
-    border-radius: 9px;
-    border: 1px solid #2e3030;
-    background: transparent;
-    color: var(--text);
-    font: 500 12.5px/1 var(--font-sans);
-    cursor: pointer;
-  }
-
-  .copy:hover {
-    background: var(--surface-2);
-  }
-
-  .copy.done {
-    color: var(--accent);
   }
 
   .actions {
