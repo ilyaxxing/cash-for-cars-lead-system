@@ -80,12 +80,10 @@ retention erases anyway.
 ## Updating
 
 **Installing for a client**, with no code changes of your own: move to the
-newest release and run the same command again. There are no checks to run:
+newest release using [the setup instructions](../SETUP.md#select-the-release), then run the same command again. There are no checks to run:
 they need Node, Docker and gitleaks, which an installer does not.
 
 ```bash
-git fetch --tags
-git checkout "$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
 .venv/bin/pip install -q -r requirements.txt
 .venv/bin/python tools/deploy_vps.py clients/acme.env
 ```

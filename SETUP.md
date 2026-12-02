@@ -111,10 +111,16 @@ Check what is installed and install what is missing (ask first):
   Railway's own installer, `bash <(curl -fsSL cli.new)`: tell the person it is
   Railway's script, which downloads the CLI and puts it on the path.
 
+### Select the release
+
 Clone the repository once if needed, then work inside that folder. For a
 new installation, fetch the release tags and select the latest stable one:
 
 ```bash
+# Older clones can have the original November build under the same tag.
+if [ "$(git rev-parse -q --verify refs/tags/v1.0.0)" = "555d04b1f042bc8d380e5653865f75b3ffafce48" ]; then
+  git fetch https://github.com/ilyaxxing/cash-for-cars-lead-system.git +refs/tags/v1.0.0:refs/tags/v1.0.0 || exit 1
+fi
 git fetch origin --tags
 git tag --list 'v*' --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
 ```
@@ -617,8 +623,7 @@ the owner's language (English in the US):
   it, and the owner chooses a new one at the next sign-in.
 
 And remind the person:
-- Updates: move to the newest release (`git fetch --tags`, then
-  `git checkout` the newest `v*` tag), then the same deploy command, while
+- Updates: follow [Select the release](#select-the-release) to check out the newest stable tag, then the same deploy command, while
   they have Editor access on Railway or SSH access to the client's server.
   With texts of its own in another language, the deploy names any text the
   new release added: add it to the business's file and run it again.
