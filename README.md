@@ -1,6 +1,8 @@
 https://github.com/user-attachments/assets/00f612b1-88cf-4440-9f57-99ad354605b9
 
-**[Try the live demo](https://ilyaxxing.github.io/cash-for-cars-lead-system/)**
+**[Try the live demo](https://ilyaxxing.github.io/cash-for-cars-lead-system/) · [Start with SETUP.md](SETUP.md)**
+
+To install it for a client, open this repository in Claude Code or Codex and ask it to follow SETUP.md.
 
 # Cash for Cars Lead System
 
