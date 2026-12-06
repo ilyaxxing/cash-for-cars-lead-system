@@ -57,9 +57,10 @@ The repository is public. Write everything as if strangers read it.
   `car-buyer-demo` organization's Pages), so its address cannot be shortened
   to the project page: the same demo in that business's name, color and
   language from the link, no prices, setup or links back to this repository.
-- Hosting, one instance per client, two ways. The domain is the client's
-  own, in their name, and required: QR codes and cards are made only for it
-  (the commands refuse a `*.up.railway.app` address).
+- Hosting, one instance per client. Printed codes require the client's own domain.
+  - Amvera (preview): a separate app, managed database and configuration secret
+    in the client's account. Follow the [Amvera guide](docs/deploy-amvera.md).
+    Verify a full cloud installation before claiming production support.
   - Railway (`tools/deploy.py`), the default. Per client: app service `app`
     (1 replica: in-memory rate limits and background jobs) + `Postgres`
     (point-in-time recovery, turned on by the deploy script, which stops
@@ -73,12 +74,12 @@ The repository is public. Write everything as if strangers read it.
     business that cannot pay Railway. Docker compose with the app, PostgreSQL
     with a daily dump on the same server (`BACKUP_DAYS`, 14), and Caddy for
     HTTPS (Let's Encrypt); photos on a volume.
-- Deploy scripts: the client's env file in, a working URL out. Both wait for
+- Deploy scripts: the client's env file in, a working URL out. They wait for
   `/healthz` to report the uploaded git sha and the Alembic head: never
   assume a deploy came up, since the container can be running while the app
-  in it failed at startup and answers nobody. Both stop before uploading
+  in it failed at startup and answers nobody. They stop before uploading
   when the client's own texts lack a text the app shows (a release can add
-  texts; a missing one shows as its key). Both end with a `backups:`
+  texts; a missing one shows as its key). The Railway and VPS scripts end with a `backups:`
   line, and a "Backups are OFF" banner when they are off.
   `docker-compose.dev.yml` is for local development only. `tools/deploy.py` drives the Railway CLI step
   by step, not `.railway/railway.ts` IaC: IaC deletes every variable it does

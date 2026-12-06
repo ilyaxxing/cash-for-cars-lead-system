@@ -47,7 +47,7 @@ MIN_MODULE_MM = 0.4
 # Side of the code on a business card, without the quiet zone.
 DEFAULT_SIZE_MM = 20.0
 PNG_SCALE = 10
-RAILWAY_HOSTS = (".up.railway.app",)
+HOSTING_DOMAINS = (".up.railway.app", ".amvera.tech")
 
 
 @dataclass
@@ -97,9 +97,9 @@ def plan(
             f"{MIN_MODULE_MM} mm print limit. Print it larger (--size-mm), or use a "
             "shorter domain or source label."
         )
-    if parts.hostname.endswith(RAILWAY_HOSTS):
+    if parts.hostname.endswith(HOSTING_DOMAINS):
         result.problems.append(
-            f"{parts.hostname} is the Railway address. Printed codes must point at the "
+            f"{parts.hostname} is a hosting provider address. Printed codes must point at the "
             "client's own domain: connect it first and set PUBLIC_URL (or --url) to it "
             "(docs/deploy.md, Custom domain)."
         )

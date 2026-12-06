@@ -25,7 +25,8 @@ for its question and sign-in options.
   to four questions of one topic in one call, which the person answers one
   after another. Never write a list of questions in a message. A sentence of
   context before the form is fine.
-- Every question gets buttons. For a choice (yes or no, keep or change, a
+- For a name, email or domain, use a free-text field when available.
+- Give choices buttons. For a choice (yes or no, keep or change, a
   country, a time zone) the options are the answers, your recommendation
   first. For a typed answer (a name, a phone number, an email) the person
   types it into the tool's own answer field; next to it offer only real
@@ -52,6 +53,12 @@ for its question and sign-in options.
 
 ## Before you start
 
+From a new chat, check for a writable folder and Git. Set up missing tools as
+described in step 1. From an empty local folder, clone the public repository into a new folder
+yourself, read its AGENTS.md or CLAUDE.md and follow **Select the release**
+in step 1. Read the selected release's instructions again. Never overwrite an
+existing checkout or choose an unreleased branch for a client installation.
+
 First ask where the business is, with buttons: "United States, English"
 first, then the countries in [countries/](countries/) that fit, and the
 person can type another. The steps below are written for the US. For any other country, read
@@ -60,6 +67,44 @@ step 1 (it can change where the system runs, and it says what the system
 cannot do there), and follow its notes as you go: the system adapts to
 the language, the form, the privacy law, the card and, where needed, the
 server, without changing its code.
+
+Collect the business name, city, language and how sellers should contact it
+(step 3) before choosing infrastructure. Carry answers forward on resume.
+
+### Accounts, tools and domain
+
+Ask what the business already owns: a domain or website, hosting account
+and, for the server option, a suitable server. Check installed tools yourself.
+An unsigned CLI only tells you about this computer. If account ownership is
+unknown, ask whether the person has an account before opening a terminal or
+browser for login. If missing, give the official signup link for the chosen
+provider, explain whose account to create, and guide the person through signup,
+private verification and billing. If already signed in, verify the intended
+account and region. Request interactive login only when needed.
+
+If the business has a website, suggest an unused subdomain and check its
+public DNS yourself. Preserve the existing site's records. If it has no
+domain, help choose an available name and registrar, show registration and
+renewal prices, and get approval before purchase. Guide checkout in the
+business owner's name. After hosting is ready, supply the exact DNS records,
+make authorized changes where possible and verify DNS and HTTPS yourself.
+
+Show the cost of creating, testing and continuing to run each proposed
+resource, including storage, backups and any temporary restore copy. Agree
+on the duration and cleanup before spending. Install the tools for the
+chosen path, guide any personal authorization, then run the deployment,
+connect DNS and test the app. Use the numbered steps below as references;
+skip questions already answered and prerequisites already verified.
+
+Offer hosting that fits the client's region,
+payment method and support needs. Railway is the usual managed option. Offer
+a client-owned server where local infrastructure or server control is needed.
+If the selected release includes tools/deploy_amvera.py, offer Amvera as a
+managed alternative with regional PostgreSQL and photo storage. Explain the
+preview status and the current price of both projects, disk and backups.
+For Amvera, [follow the Amvera guide](docs/deploy-amvera.md) for accounts,
+access, costs, deployment, DNS, backups and handover. Keep steps 3–4 and 7–9
+of this guide. Skip the Railway account, bucket and transfer instructions.
 
 Tell the person briefly what they will need:
 
@@ -148,7 +193,8 @@ Railway builds the app remotely. For a client-owned server, the VPS deploy scrip
 On a server of the business's own instead of Railway: the server and SSH
 access, as in [Another country](#another-country), replace this step.
 
-**The person's own account**, where the instance is built:
+**The person's own account**, where the instance is built: first ask whether
+they already have a Railway account unless the current session confirms it.
 
 - No account yet: send the person to https://railway.com to sign up, then to
   add a payment method (Hobby plan) in the account's billing settings. Wait
@@ -365,6 +411,8 @@ website. If it does:
    manager, together with the logo and photo files.
 
 ## Step 5. Deploy
+
+**Amvera (preview).** Follow [Prepare together and Deploy](docs/deploy-amvera.md), then return to step 7 on the client domain.
 
 **Client-owned server.** Confirm the server, provider cost and deployment with
 the person. Point the domain at its IP address and follow
@@ -583,6 +631,8 @@ its "Sell your car" button (`--source website`), for whoever edits the site.
 
 ## Step 10. Hand over
 
+For Amvera use the [verification and handover checklist](docs/deploy-amvera.md#verify-and-hand-over) and the owner summary below.
+
 On a server of the business's own there is nothing to transfer: the business
 owns the server and the domain, and the person's SSH key is the way in. With
 a support plan it stays; without one, the business removes it in the
@@ -624,7 +674,7 @@ the owner's language (English in the US):
 
 And remind the person:
 - Updates: follow [Select the release](#select-the-release) to check out the newest stable tag, then the same deploy command, while
-  they have Editor access on Railway or SSH access to the client's server.
+  they have the necessary Amvera, Railway or server access.
   With texts of its own in another language, the deploy names any text the
   new release added: add it to the business's file and run it again.
 - Forgotten owner password: change `OWNER_PASSWORD` in the settings file and
@@ -634,7 +684,7 @@ And remind the person:
   (point-in-time recovery). Photos are not backed up, which is fine: they are
   working material that is erased anyway. On a server of the business's own,
   the dumps sit on that server: keep a copy off it (docs/deploy-vps.md).
-  Every deploy's last lines say whether the backups are on (`backups:`).
+  For Amvera, confirm completed database and Data backups in the client's account.
 - Changing the look later: change the settings file or the files in
   `clients/<id>/`, then deploy again. A phone keeps the app icon it was added
   with: to see a new icon, remove the app from the home screen and add it
@@ -714,10 +764,10 @@ sure, and never present either as a legal answer.
    ask for documents (look it up); a `.com` never does.
 
 **Where it runs.** Railway, as in the steps above, unless points 2-4 say
-otherwise; then a server of the business's own, in its country, with
+otherwise. Consider the Amvera preview if its region and billing fit the business, or a server of the business's own, in its country, with
 `tools/deploy_vps.py` ([docs/deploy-vps.md](docs/deploy-vps.md)).
 
-For a server of its own, the business rents it in its own name from a
+If the business needs a new server, help it rent one in its own name from a
 provider in its country: Ubuntu 24.04, 2 GB of memory, 20 GB of disk, a
 public IPv4 address. Give the person this computer's SSH public key
 (`~/.ssh/id_ed25519.pub`; make one with `ssh-keygen -t ed25519` if there is

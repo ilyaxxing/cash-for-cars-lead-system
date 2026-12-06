@@ -48,7 +48,7 @@ and repair shops.
 |---|---|---|
 | Setup | $300-600 once | Turnkey: installation, their name, color and logo, connecting their domain, the app on the owner's phone, the card PDF, and QR codes and links for every place |
 | Support | $25-50 a month | Optional: up to two small changes a month (form questions, texts, new QR codes and labels), updates to new releases, a reply within a working day. New features and rework are extra. |
-| Hosting | Railway from $5 a month, or the server provider's rate | Paid by the client |
+| Hosting | Railway from $5 a month, client-owned server, or Amvera (preview) | Paid by the client |
 | Domain | about $10-15 a year | In the business's name, if it has none |
 
 Hosting, the domain and printing are paid by the client directly, on top of the setup price.
@@ -72,8 +72,8 @@ also picks the buyer's country and language: eleven of them, as in [countries/](
 
 ## Get started
 
-Choose an assistant and open an empty local folder on a Mac or Linux
-computer (on Windows, use WSL).
+Start a new local chat in either assistant and paste the prompt below. The
+assistant will check the computer and prepare the project folder and tools.
 
 - **Claude Code** — open the Code tab in the Claude desktop app or start
   [Claude Code](https://claude.com/product/claude-code) in the folder.
@@ -86,8 +86,11 @@ computer (on Windows, use WSL).
 Send the same request in either:
 
 ```text
-Set up https://github.com/ilyaxxing/cash-for-cars-lead-system for my client.
+Set up Cash-for-Cars Lead System for my client.
+https://github.com/ilyaxxing/cash-for-cars-lead-system
 ```
+
+The assistant downloads the release and helps choose hosting. [Amvera](docs/deploy-amvera.md) is a preview awaiting an end-to-end cloud test.
 
 The assistant asks about the business, sets up the system and guides you
 through a test on the owner's phone. You sign in and approve the hosting
@@ -96,13 +99,9 @@ makes the card and QR codes. About an hour for the setup
 itself once the accounts are ready; handing the project over to the business
 and the domain's DNS can take up to a day.
 
-- **You bring** access to Codex or to Claude Code (Claude Pro or higher,
-  or an Anthropic API account). For Railway setups you also need your own [Railway](https://railway.com)
-  account on the Hobby plan, from $5 a month (usage above the included $5 is
-  billed): each project is built there before it is handed over.
-- **The business brings** its domain, its name and email, and the owner's phone
-  for ten minutes. For a Railway setup it also needs its own account and payment
-  card to take over the project, with hosting from $5 a month.
+Start with access to the assistant. It will ask about the client, check for a
+hosting account and domain, and guide registration or purchase if needed.
+You enter private sign-in details and approve costs before anything is bought.
 
 <details>
 <summary><b>Other countries</b></summary>
@@ -152,8 +151,7 @@ and what it does not support, such as languages written right to left.
 ## More
 
 - **Stack:** Python (FastAPI, SQLAlchemy, Alembic), Svelte 5 + TypeScript,
-  PostgreSQL, S3-compatible storage, Web Push PWA. Deploys to Railway, or with
-  Docker to a server of your own.
+  PostgreSQL, S3-compatible storage, Web Push PWA. Deploys to Railway, a client-owned server or Amvera (preview).
 - **For developers:** the [technical docs](docs/README.md) and
   [CLAUDE.md](CLAUDE.md), the notes for changing the code.
 - [Security](SECURITY.md): how to report a vulnerability privately

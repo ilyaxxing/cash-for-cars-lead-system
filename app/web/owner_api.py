@@ -70,7 +70,7 @@ async def placement_labels(request: Request, session: Session) -> dict[str, str]
 def placement_base(request: Request) -> str:
     base = request.app.state.settings.resolved_public_url
     parts = urlsplit(base)
-    if parts.scheme != "https" or not parts.hostname or parts.hostname.endswith(qr.RAILWAY_HOSTS):
+    if parts.scheme != "https" or not parts.hostname or parts.hostname.endswith(qr.HOSTING_DOMAINS):
         raise HTTPException(status_code=409, detail="public_domain_required")
     return base
 

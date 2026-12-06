@@ -24,4 +24,10 @@ missing detail or confirmation.
 - Before creating infrastructure or incurring a charge, name the resources,
   account and expected cost and wait for explicit agreement. Confirming the
   settings alone does not authorize deployment. For a rehearsal, prepare
-  locally and stop before provisioning or running either deploy script.
+  locally and stop before provisioning or running a deploy script.
+
+For every hosting option, use [Accounts, tools and domain](../../../SETUP.md#accounts-tools-and-domain).
+Check what exists before starting login, installing tools or buying a service.
+Help a first-time user register and obtain a domain when needed.
+
+For Amvera, follow SETUP.md and docs/deploy-amvera.md in the chosen release. Guide the owner through private sign-in and the one-time secret and DNS steps. Obtain approval before paid actions and report which cloud checks are still pending.
