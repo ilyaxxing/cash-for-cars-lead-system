@@ -81,6 +81,20 @@ def test_settings_and_assets_roundtrip(installation, tmp_path):
     assert amvera.configuration(env, target, SHA)[1] != version
 
 
+def test_already_enabled_backup_schedule(monkeypatch):
+    result = amvera.subprocess.CompletedProcess(
+        [], 2, "Current region: msk1\n", 'The same valueException in thread "main"'
+    )
+    monkeypatch.setattr(amvera.subprocess, "run", lambda *a, **kw: result)
+    args = ["amvera", "psql", "scheduled", "--slug", "test-db", "--enable", "true"]
+    assert amvera.run(args) == result.stdout
+    with pytest.raises(amvera.DeployError):
+        amvera.run(["amvera", "upload", "data"])
+    result.stderr = "Connection failed"
+    with pytest.raises(amvera.DeployError):
+        amvera.run(args)
+
+
 def test_remote_binding_and_printed_domain(tmp_path):
     amvera.check_remote(tmp_path, "first")
     (tmp_path / ".cfc-instance").write_text("first")
@@ -90,7 +104,9 @@ def test_remote_binding_and_printed_domain(tmp_path):
     assert qr.plan("https://test.msk1.amvera.tech", "card").problems
 
 
-@pytest.mark.parametrize("scenario", ["first", "resume", "wrong-domain", "backup-failure"])
+@pytest.mark.parametrize(
+    "scenario", ["first", "resume", "wrong-domain", "wrong-db", "wrong-region", "backup-failure"]
+)
 def test_deploy_order_and_resume(installation, monkeypatch, scenario):
     env, target = amvera.prepare(installation)
     events = []
@@ -115,6 +131,10 @@ def test_deploy_order_and_resume(installation, monkeypatch, scenario):
             return "origin/master"
         if args[:3] == ["amvera", "get", "domains"]:
             return "other.example.com" if scenario == "wrong-domain" else target.domain
+        if args[:3] == ["amvera", "get", "postgresql"]:
+            slug = "other-cluster" if scenario == "wrong-db" else target.db
+            region = "other-region" if scenario == "wrong-region" else target.region
+            return f"│ 7 | {target.db} | {slug} | RUNNING | 1 | 1 | POSTGRESQL | {region} │"
         if args[:2] == ["amvera", "psql"] and scenario == "backup-failure":
             raise amvera.DeployError("backup failed")
         if args[:2] == ["amvera", "upload"]:
@@ -126,7 +146,7 @@ def test_deploy_order_and_resume(installation, monkeypatch, scenario):
     monkeypatch.setattr(
         amvera.deploy, "wait_until_live", lambda *a, **kw: events.append(("health",))
     )
-    if scenario in ("wrong-domain", "backup-failure"):
+    if scenario in ("wrong-domain", "wrong-db", "wrong-region", "backup-failure"):
         with pytest.raises(amvera.DeployError):
             amvera.deploy_client(env, target, SHA)
         assert ("amvera", "upload") not in events

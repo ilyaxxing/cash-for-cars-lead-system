@@ -156,6 +156,16 @@ def configuration(env: dict[str, str], target: Target, sha: str) -> tuple[bytes,
 
 def run(args: list[str], cwd: Path | None = None) -> str:
     result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, check=False)
+    if (
+        result.returncode == 2
+        and args[:3] == ["amvera", "psql", "scheduled"]
+        and "--enable" in args
+        and args[args.index("--enable") + 1 :][:1] == ["true"]
+        and re.search(
+            r"(?m)^The same value(?:Exception in thread|$)", result.stdout + "\n" + result.stderr
+        )
+    ):
+        return result.stdout
     if result.returncode:
         # CLI errors may echo credentials or private project data.
         raise DeployError(
@@ -166,6 +176,21 @@ def run(args: list[str], cwd: Path | None = None) -> str:
 
 def cli(target: Target, *args: str) -> str:
     return run(["amvera", *args, "--region", target.region])
+
+
+def require_database(target: Target) -> None:
+    # CLI 1.2.3 can fail to decode billing details in "describe postgresql".
+    listing = cli(target, "get", "postgresql")
+    for line in listing.splitlines():
+        columns = [cell.strip() for cell in line.strip().strip("│|").replace("│", "|").split("|")]
+        if (
+            len(columns) == 8
+            and columns[0].isdigit()
+            and columns[2] == target.db
+            and columns[6:] == ["POSTGRESQL", target.region]
+        ):
+            return
+    raise DeployError("The selected PostgreSQL cluster was not found in this region.")
 
 
 def stage_image(repo: Path, sha: str, digest: str, binding: str, version: str) -> None:
@@ -210,7 +235,7 @@ def deploy_client(env: dict[str, str], target: Target, sha: str, *, repair: bool
         domains = cli(target, "get", "domains", "--slug", target.app)
         if not re.search(r"(?<![\w.-])" + re.escape(target.domain) + r"(?![\w.-])", domains):
             raise DeployError("Attach the client's HTTPS domain to this app in Amvera, then retry.")
-        cli(target, "describe", "postgresql", "--slug", target.db)
+        require_database(target)
         cli(target, "psql", "scheduled", "--slug", target.db, "--enable", "true")
         marker = repo / ".cfc-version"
         if not repair and marker.is_file() and marker.read_text() == version:

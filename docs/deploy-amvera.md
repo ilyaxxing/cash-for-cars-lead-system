@@ -32,7 +32,13 @@ about the preview before asking them to spend money. Use a release containing
    `amvera create project --region REGION`; choose the agreed tariff, one
    instance and an empty repository (skip initial code and configuration).
    For a missing database run `amvera create postgresql --region REGION`.
-   Walk through the CLI prompts one at a time. Use a dedicated database
+   For provisioning, start `amvera` in an interactive terminal and enter the
+   creation commands at its prompt. In v1.2.3 invoking the creation wizard
+   directly can exit after the project name. If the wizard does not show disk
+   size and price, select them in the dashboard. Check the region again.
+   For a rehearsal in Moscow-1, the database wizard initially selected 18 GB.
+   Generate a long, random alphanumeric database password: the dashboard rejects
+   punctuation. Disable Superuser Access unless the client requires it. Use a dedicated database
    owner and private write endpoint; keep the database password in a password
    manager. After an interruption check the project list before retrying.
 4. Help the owner add their domain in the app's **Domains** tab with HTTPS.
