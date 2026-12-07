@@ -74,7 +74,11 @@ After approval, run from the selected clean release:
 ```
 
 The installer checks the app's domain and database, requests scheduled database
-backups, uploads an encrypted settings and branding file into the app's Data
+backups and, for an empty repository, deploys a small initialization image.
+Amvera creates the Data volume on that first deployment. The image exposes
+a readiness file and prepares the photos directory. Include this first build
+in the estimate. An interrupted invocation can resume from this image.
+After the volume is ready, the installer uploads an encrypted settings and branding file into the app's Data
 storage, and pushes only release build inputs to its private Git master. The
 container verifies the file, opens it with the per-client secret, checks write
 access for photos and runs migrations before serving. Health must report the

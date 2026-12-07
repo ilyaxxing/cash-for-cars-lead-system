@@ -155,7 +155,11 @@ def configuration(env: dict[str, str], target: Target, sha: str) -> tuple[bytes,
 
 
 def run(args: list[str], cwd: Path | None = None) -> str:
-    result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, check=False)
+    # The caller has selected this one encrypted bundle and validated the target.
+    answer = "yes\n" if args[:3] == ["amvera", "upload", "data"] else None
+    result = subprocess.run(
+        args, cwd=cwd, input=answer, capture_output=True, text=True, check=False
+    )
     if (
         result.returncode == 2
         and args[:3] == ["amvera", "psql", "scheduled"]
@@ -217,6 +221,44 @@ def check_remote(repo: Path, binding: str) -> None:
         )
 
 
+def push_release(repo: Path, message: str) -> None:
+    run(["git", "add", "--all"], repo)
+    run(
+        [
+            "git",
+            "-c",
+            "user.name=Cash for Cars installer",
+            "-c",
+            "user.email=installer@users.noreply.github.com",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-m",
+            message,
+        ],
+        repo,
+    )
+    run(["git", "push", "origin", "HEAD:refs/heads/master"], repo)
+
+
+def prepare_storage(repo: Path, target: Target, binding: str, empty: bool) -> None:
+    # Amvera only creates Data after the first successful application deployment.
+    marker = repo / ".cfc-storage-init"
+    if not empty and not marker.is_file():
+        return
+    version = "storage-" + hashlib.sha256(binding.encode()).hexdigest()[:16]
+    if empty:
+        templates = deploy.ROOT / "deploy/amvera"
+        shutil.copyfile(templates / "bootstrap.Dockerfile", repo / "Dockerfile")
+        shutil.copyfile(templates / "amvera.yaml", repo / "amvera.yaml")
+        (repo / ".cfc-instance").write_text(binding)
+        marker.write_text(version)
+        (repo / "healthz").write_text(json.dumps({"status": "ok", "version": version}))
+        push_release(repo, "Initialize persistent storage")
+    print("Waiting for Amvera to initialize the app's Data volume.", flush=True)
+    deploy.wait_until_live(target.domain, version, logs=f"amvera logs build --slug {target.app}")
+
+
 def deploy_client(env: dict[str, str], target: Target, sha: str, *, repair: bool = False) -> None:
     token, version = configuration(env, target, sha)
     binding = hmac.new(
@@ -245,29 +287,13 @@ def deploy_client(env: dict[str, str], target: Target, sha: str, *, repair: bool
             )
             print("Already healthy. Check the backup history in Amvera.")
             return
-        if refs:
-            run(["git", "rm", "-r", "--", "."], repo)
+        prepare_storage(repo, target, binding, empty=not refs)
+        run(["git", "rm", "-r", "--", "."], repo)
         stage_image(repo, sha, digest, binding, version)
         blob = Path(tmp) / f"cfc-{digest}.bin"
         blob.write_bytes(token)
         cli(target, "upload", "data", "--slug", target.app, "--source", str(blob), "--target", "/")
-        run(["git", "add", "--all"], repo)
-        run(
-            [
-                "git",
-                "-c",
-                "user.name=Cash for Cars installer",
-                "-c",
-                "user.email=installer@users.noreply.github.com",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "-m",
-                f"Deploy {version}",
-            ],
-            repo,
-        )
-        run(["git", "push", "origin", "HEAD:refs/heads/master"], repo)
+        push_release(repo, f"Deploy {version}")
     deploy.wait_until_live(target.domain, version, logs=f"amvera logs build --slug {target.app}")
     print(f"Healthy: https://{target.domain} ({version}). Database backup schedule requested.")
     print("Confirm the first backup and test a photo and a push on the owner's phone.")

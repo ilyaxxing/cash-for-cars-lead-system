@@ -81,6 +81,19 @@ def test_settings_and_assets_roundtrip(installation, tmp_path):
     assert amvera.configuration(env, target, SHA)[1] != version
 
 
+def test_only_data_upload_gets_confirmation(monkeypatch):
+    inputs = []
+
+    def invoke(args, **kwargs):
+        inputs.append(kwargs["input"])
+        return amvera.subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(amvera.subprocess, "run", invoke)
+    amvera.run(["amvera", "upload", "data", "--slug", "test-app"])
+    amvera.run(["git", "push", "origin", "HEAD:refs/heads/master"])
+    assert inputs == ["yes\n", None]
+
+
 def test_already_enabled_backup_schedule(monkeypatch):
     result = amvera.subprocess.CompletedProcess(
         [], 2, "Current region: msk1\n", 'The same valueException in thread "main"'
@@ -142,6 +155,7 @@ def test_deploy_order_and_resume(installation, monkeypatch, scenario):
         return ""
 
     monkeypatch.setattr(amvera, "run", run)
+    monkeypatch.setattr(amvera, "prepare_storage", lambda *a, **kw: events.append(("storage",)))
     monkeypatch.setattr(amvera, "stage_image", lambda *args: events.append(("stage",)))
     monkeypatch.setattr(
         amvera.deploy, "wait_until_live", lambda *a, **kw: events.append(("health",))
@@ -158,6 +172,23 @@ def test_deploy_order_and_resume(installation, monkeypatch, scenario):
             assert ("git", "push") not in events
         else:
             assert events.index(("amvera", "upload")) < events.index(("git", "push"))
+
+
+def test_storage_init_resumes_without_an_extra_push(tmp_path, installation, monkeypatch):
+    env, target = amvera.prepare(installation)
+    root = amvera.Path(amvera.__file__).resolve().parents[1]
+    monkeypatch.setattr(amvera.deploy, "ROOT", root)
+    events = []
+    monkeypatch.setattr(amvera, "push_release", lambda *args: events.append("push"))
+    monkeypatch.setattr(amvera.deploy, "wait_until_live", lambda *a, **kw: events.append("wait"))
+    amvera.prepare_storage(tmp_path, target, "binding", empty=True)
+    assert (tmp_path / ".cfc-instance").read_text() == "binding"
+    assert (tmp_path / "healthz").is_file()
+    assert env["AMVERA_CONFIG_KEY"] not in (tmp_path / "Dockerfile").read_text()
+    amvera.prepare_storage(tmp_path, target, "binding", empty=False)
+    (tmp_path / ".cfc-storage-init").unlink()
+    amvera.prepare_storage(tmp_path, target, "binding", empty=False)
+    assert events == ["push", "wait", "wait"]
 
 
 def test_delivery_tree_contains_only_image_inputs(tmp_path, monkeypatch):
