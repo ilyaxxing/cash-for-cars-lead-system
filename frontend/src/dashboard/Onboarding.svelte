@@ -26,7 +26,7 @@
 
   let step = $state<'install' | 'push'>(standalone ? 'push' : 'install')
   let installPrompt = $state<InstallPrompt | null>(null)
-  let pushState = $state<'idle' | 'working' | 'done' | 'denied' | 'failed'>('idle')
+  let pushState = $state<'idle' | 'working' | 'done' | 'denied' | 'failed' | 'test-failed'>('idle')
 
   // Push is possible here: keys on the server, a browser that can do it, not
   // switched on yet. iPhone Safari outside the home-screen app cannot.
@@ -64,8 +64,7 @@
     pushState = 'working'
     const result = await dash.enablePush()
     if (result === 'ok') {
-      pushState = 'done'
-      await dash.testPush()
+      pushState = (await dash.testPush()) === 'ok' ? 'done' : 'test-failed'
     } else pushState = result
   }
 </script>
@@ -95,9 +94,9 @@
         {:else}
           <h1>{t('dashboard.onboarding.push_title')}</h1>
           <p>{t('dashboard.onboarding.push_text')}</p>
-          {#if pushState === 'done' || pushState === 'denied' || pushState === 'failed'}
+          {#if pushState !== 'idle' && pushState !== 'working'}
             <div class="card">
-              <span class="step-text plain" class:good={pushState === 'done'}>{t(`dashboard.onboarding.push_${pushState}`)}</span>
+              <span class="step-text plain" class:good={pushState === 'done'}>{pushState === 'test-failed' ? t('dashboard.push.test_fail_title') : t(`dashboard.onboarding.push_${pushState}`)}</span>
             </div>
           {/if}
         {/if}

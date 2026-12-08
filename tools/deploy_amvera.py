@@ -29,6 +29,7 @@ from tools import deploy
 from tools.deploy import DeployError
 
 PLATFORM = {"AMVERA_REGION", "AMVERA_ACCOUNT", "AMVERA_APP", "AMVERA_DB", "AMVERA_CONFIG_KEY"}
+S3_KEYS = ("S3_ENDPOINT_URL", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY")
 # Only the release's image inputs travel through Git. All client files travel separately.
 IMAGE_FILES = [
     "Dockerfile",
@@ -120,8 +121,60 @@ def prepare_settings(path: Path) -> tuple[dict[str, str], Target]:
             "Store as an Amvera secret on this client's app.",
         )
     Fernet(env["AMVERA_CONFIG_KEY"])
+    photo_storage(env)
     deploy.validate({k: v for k, v in env.items() if k not in PLATFORM})
     return env, target
+
+
+def photo_storage(env: dict[str, str]) -> dict[str, str]:
+    backend = env.get("STORAGE_BACKEND") or "local"
+    if backend in ("local", "volume"):
+        return {"STORAGE_BACKEND": "volume", "LOCAL_STORAGE_DIR": "/data/uploads"}
+    if backend != "s3" or not all(env.get(key) for key in S3_KEYS):
+        raise DeployError("For Amvera photos use volume, or s3 with all five S3 settings.")
+    endpoint = urlsplit(env["S3_ENDPOINT_URL"])
+    if (
+        endpoint.scheme != "https"
+        or not endpoint.hostname
+        or endpoint.username is not None
+        or endpoint.path not in ("", "/")
+        or endpoint.query
+        or endpoint.fragment
+    ):
+        raise DeployError("S3_ENDPOINT_URL must be the bucket provider's HTTPS endpoint.")
+    return {"STORAGE_BACKEND": "s3", **{key: env[key] for key in S3_KEYS}}
+
+
+def storage_binding(storage: dict[str, str], key: str) -> str:
+    if storage["STORAGE_BACKEND"] == "volume":
+        return "volume"
+    identity = [storage["S3_ENDPOINT_URL"].rstrip("/"), storage["S3_BUCKET"]]
+    return hmac.new(key.encode(), json.dumps(identity).encode(), "sha256").hexdigest()
+
+
+def require_versioning(storage: dict[str, str]) -> None:
+    if storage["STORAGE_BACKEND"] != "s3":
+        return
+    import boto3
+    from botocore.config import Config
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    try:
+        client = boto3.client(
+            "s3",
+            endpoint_url=storage["S3_ENDPOINT_URL"],
+            region_name=storage["S3_REGION"],
+            aws_access_key_id=storage["S3_ACCESS_KEY_ID"],
+            aws_secret_access_key=storage["S3_SECRET_ACCESS_KEY"],
+            config=Config(connect_timeout=5, read_timeout=10, retries={"total_max_attempts": 2}),
+        )
+        status = client.get_bucket_versioning(Bucket=storage["S3_BUCKET"]).get("Status")
+    except (BotoCoreError, ClientError, ValueError):
+        raise DeployError(
+            "Could not verify the photo bucket. Check HTTPS, credentials and GetBucketVersioning."
+        ) from None
+    if status != "Enabled":
+        raise DeployError("Enable versioning for this client's photo bucket before deploying.")
 
 
 def configuration(env: dict[str, str], target: Target, sha: str) -> tuple[bytes, str]:
@@ -131,11 +184,10 @@ def configuration(env: dict[str, str], target: Target, sha: str) -> tuple[bytes,
         APP_ENV="production",
         DATABASE_URL=env["DATABASE_URL"],
         PORT="8000",
-        STORAGE_BACKEND="volume",
-        LOCAL_STORAGE_DIR="/data/uploads",
         CLIENT_IP_HEADER=env.get("CLIENT_IP_HEADER", ""),
         FORWARDED_ALLOW_IPS="127.0.0.1",
     )
+    values.update(photo_storage(env))
     header = values["CLIENT_IP_HEADER"]
     if header and (
         not re.fullmatch(r"[a-zA-Z0-9-]+", header) or header.lower() == "x-forwarded-for"
@@ -260,6 +312,8 @@ def prepare_storage(repo: Path, target: Target, binding: str, empty: bool) -> No
 
 
 def deploy_client(env: dict[str, str], target: Target, sha: str, *, repair: bool = False) -> None:
+    storage = photo_storage(env)
+    photo_binding = storage_binding(storage, env["AMVERA_CONFIG_KEY"])
     token, version = configuration(env, target, sha)
     binding = hmac.new(
         env["AMVERA_CONFIG_KEY"].encode(), target.remote.encode(), "sha256"
@@ -274,12 +328,21 @@ def deploy_client(env: dict[str, str], target: Target, sha: str, *, repair: bool
         elif refs:
             raise DeployError("Expected Amvera's master branch or an empty repository.")
         check_remote(repo, binding)
+        storage_marker = repo / ".cfc-photo-storage"
+        marker = repo / ".cfc-version"
+        if marker.is_file():
+            previous = storage_marker.read_text() if storage_marker.is_file() else "volume"
+            if previous != photo_binding:
+                raise DeployError(
+                    "The app already uses a different photo store. Use the original store, "
+                    "or rehearse migration on a fresh Amvera app before switching traffic."
+                )
+        require_versioning(storage)
         domains = cli(target, "get", "domains", "--slug", target.app)
         if not re.search(r"(?<![\w.-])" + re.escape(target.domain) + r"(?![\w.-])", domains):
             raise DeployError("Attach the client's HTTPS domain to this app in Amvera, then retry.")
         require_database(target)
         cli(target, "psql", "scheduled", "--slug", target.db, "--enable", "true")
-        marker = repo / ".cfc-version"
         if not repair and marker.is_file() and marker.read_text() == version:
             print("This version was already pushed. Checking the existing deployment.", flush=True)
             deploy.wait_until_live(
@@ -290,6 +353,7 @@ def deploy_client(env: dict[str, str], target: Target, sha: str, *, repair: bool
         prepare_storage(repo, target, binding, empty=not refs)
         run(["git", "rm", "-r", "--", "."], repo)
         stage_image(repo, sha, digest, binding, version)
+        storage_marker.write_text(photo_binding)
         blob = Path(tmp) / f"cfc-{digest}.bin"
         blob.write_bytes(token)
         cli(target, "upload", "data", "--slug", target.app, "--source", str(blob), "--target", "/")

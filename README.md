@@ -76,7 +76,7 @@ Start a new local chat in either assistant and paste the prompt below. The
 assistant will check the computer and prepare the project folder and tools.
 
 - **Claude Code** — open the Code tab in the Claude desktop app or start
-  [Claude Code](https://claude.com/product/claude-code) in the folder.
+  [Claude Code](https://claude.com/product/claude-code) in a writable folder.
 - **ChatGPT / Codex** — open a local project in Codex with access to the
   folder and its terminal. In the ChatGPT desktop app, choose Codex and
   [work locally](https://learn.chatgpt.com/docs/environments/modes).
@@ -90,7 +90,10 @@ Set up Cash-for-Cars Lead System for my client.
 https://github.com/ilyaxxing/cash-for-cars-lead-system
 ```
 
-The assistant downloads the release and helps choose hosting. [Amvera](docs/deploy-amvera.md) is a preview awaiting an end-to-end cloud test.
+The assistant downloads the latest stable release, checks what the business
+already has, and offers the hosting options in that release.
+[Amvera](docs/deploy-amvera.md) remains a preview while photo recovery and
+notifications on a phone are verified.
 
 The assistant asks about the business, sets up the system and guides you
 through a test on the owner's phone. You sign in and approve the hosting
@@ -98,10 +101,6 @@ cost before it creates the server. It then helps connect the domain and
 makes the card and QR codes. About an hour for the setup
 itself once the accounts are ready; handing the project over to the business
 and the domain's DNS can take up to a day.
-
-Start with access to the assistant. It will ask about the client, check for a
-hosting account and domain, and guide registration or purchase if needed.
-You enter private sign-in details and approve costs before anything is bought.
 
 <details>
 <summary><b>Other countries</b></summary>

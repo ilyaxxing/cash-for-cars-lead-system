@@ -5,6 +5,10 @@ When someone asks to set this up for a client or resume an installation, read
 [SETUP.md](SETUP.md). Start here even if the person gave only the GitHub URL
 and you cloned the repository during this conversation.
 
-Offer only hosting paths included in the selected release. For Amvera follow the preview workflow in SETUP.md, including cost consent and cloud verification.
+With only the setup prompt, start from SETUP.md's public repository URL and
+select the latest stable release. Before sending the person to sign in or pay,
+follow the shared account and domain checks. Offer only hosting paths in the
+selected release. For Amvera follow the preview workflow, including the photo
+recovery and phone checks.
 
 For changes to the product, read the shared project rules in [CLAUDE.md](CLAUDE.md).

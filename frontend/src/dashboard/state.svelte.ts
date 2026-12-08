@@ -397,7 +397,8 @@ export class DashboardState {
     if (push.permission() !== 'granted') return 'permission'
     try {
       const subscription = await push.currentSubscription()
-      const result = await this.guard(() => api.sendTestPush(subscription?.endpoint))
+      if (!subscription) return 'failed'
+      const result = await this.guard(() => api.sendTestPush(subscription.endpoint))
       await this.loadPush()
       return result && result.delivered > 0 ? 'ok' : 'failed'
     } catch {

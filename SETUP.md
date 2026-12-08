@@ -33,10 +33,9 @@ for its question and sign-in options.
   shortcuts, such as "Ask the client first" or "Same as the owner's phone",
   never a made-up value. If no such tool is available, ask one question per
   message and number the options so the answer can be a single digit.
-- Run every command yourself. Ask the person only for what only they can do:
-  facts about the business, signing in to Railway in the browser, payment,
-  testing on a phone, DNS settings at a domain registrar, handing the project
-  over in the Railway dashboard.
+- Run the technical steps yourself. Ask the person for business facts, private
+  sign-in, approval of costs and a phone check. Ask them to change DNS or
+  accept a Railway transfer only when it needs their account access.
 - Use plain words: "server", "address", "password", "settings file". Avoid
   "env vars", "VAPID", "PITR" and the like; if a term can't be avoided, explain
   it the first time.
@@ -54,10 +53,12 @@ for its question and sign-in options.
 ## Before you start
 
 From a new chat, check for a writable folder and Git. Set up missing tools as
-described in step 1. From an empty local folder, clone the public repository into a new folder
-yourself, read its AGENTS.md or CLAUDE.md and follow **Select the release**
-in step 1. Read the selected release's instructions again. Never overwrite an
-existing checkout or choose an unreleased branch for a client installation.
+described in step 1. If there is no checkout, clone
+[the public repository](https://github.com/ilyaxxing/cash-for-cars-lead-system)
+yourself into a new folder. Read AGENTS.md for Codex or CLAUDE.md for Claude
+Code, follow [Select the release](#select-the-release), then reread the
+instructions from that release. Preserve existing checkouts and use a stable
+release for client installations.
 
 First ask where the business is, with buttons: "United States, English"
 first, then the countries in [countries/](countries/) that fit, and the
@@ -101,7 +102,7 @@ payment method and support needs. Railway is the usual managed option. Offer
 a client-owned server where local infrastructure or server control is needed.
 If the selected release includes tools/deploy_amvera.py, offer Amvera as a
 managed alternative with regional PostgreSQL and photo storage. Explain the
-preview status and the current price of both projects, disk and backups.
+preview status and the current price of both projects, disk, photo storage and backups.
 For Amvera, [follow the Amvera guide](docs/deploy-amvera.md) for accounts,
 access, costs, deployment, DNS, backups and handover. Keep steps 3–4 and 7–9
 of this guide. Skip the Railway account, bucket and transfer instructions.
@@ -186,7 +187,8 @@ uv venv --python 3.12 --seed .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Railway builds the app remotely. For a client-owned server, the VPS deploy script sets up Docker on that server.
+Railway and Amvera build the app remotely. For a client-owned server, the
+VPS deploy script sets up Docker on that server.
 
 ## Step 2. Railway accounts
 
@@ -514,14 +516,15 @@ the business owner, filled in with that address, in the owner's language
 
 > Your new lead system is ready. To get a notification for every car seller:
 >
-> 1. Open <dashboard address> in Safari on iPhone or Chrome on Android.
-> 2. On iPhone, tap **Share → Add to Home Screen → Add**. On Android,
->    choose **Install app** in Chrome.
+> 1. Open `https://<business-domain>/app/` in Safari on iPhone or Chrome on Android.
+> 2. On iPhone with iOS 16.4 or newer, tap **Share → Add to Home Screen**,
+>    enable **Open as Web App** if offered and tap **Add**. On Android, choose
+>    **Install app** or **Add to Home screen** in Chrome.
 > 3. Open the app from your home screen. Sign in with the initial password
 >    shared with you separately.
 > 4. Choose your own password. This replaces the initial one.
-> 5. Tap **Turn on notifications** and allow them, then **Send test
->    notification**.
+> 5. Tap **Turn on notifications** and allow them. In **Settings →
+>    Notifications**, tap **Send test notification** if you missed the first one.
 > 6. Test leads are marked **Test** and don't count in your statistics; you
 >    can mark them **Rejected**.
 >
@@ -529,11 +532,19 @@ the business owner, filled in with that address, in the owner's language
 > or newer. Make sure Focus or Do Not Disturb isn't hiding them.
 
 Ask the owner to complete the first sign-in promptly and keep their new
-password private. Then ask the person to
-send another test lead through the same test link and confirm the owner got
-the notification. If it
-didn't arrive, see [Troubleshooting](#troubleshooting). From now on nobody
-but the owner knows the password, and updates don't need it.
+password private. Ask them to put the app in the background and lock the phone.
+On a different device, submit a fresh fictional lead through the test link.
+Have the owner check the lock screen or notification center and tap the lead
+notification. Pass this check only when they see it, it opens the right lead,
+and the banner contains no seller name or phone. Record the OS, browser and
+whether both the settings test and the new lead arrived. A successful send in
+the dashboard only means the push service accepted the message.
+
+If delivery fails, check whether signing in and loading the lead still work.
+Check the site's permission, the OS notification settings, Focus or Do Not
+Disturb, and on Android battery saver and Google services. Reopen from the
+home-screen icon, turn notifications off and on in the dashboard and retry on
+the same device. Keep the phone check pending when the owner cannot confirm it.
 
 ## Step 9. Business card and QR codes
 
@@ -684,7 +695,8 @@ And remind the person:
   (point-in-time recovery). Photos are not backed up, which is fine: they are
   working material that is erased anyway. On a server of the business's own,
   the dumps sit on that server: keep a copy off it (docs/deploy-vps.md).
-  For Amvera, confirm completed database and Data backups in the client's account.
+  For Amvera, record a completed PostgreSQL backup and tested photo recovery
+  for the selected store. A failed Data snapshot is not a recovery point.
 - Changing the look later: change the settings file or the files in
   `clients/<id>/`, then deploy again. A phone keeps the app icon it was added
   with: to see a new icon, remove the app from the home screen and add it
@@ -909,4 +921,5 @@ the files before it uploads anything and says which text or field is wrong.
   Ask the client for a better file, or leave that setting empty to keep the
   default.
 - **Several businesses**: one settings file, one `clients/<id>/` folder and
-  one Railway project each; run the deploy with the right file.
+  a separate installation and storage per business. Run the matching deploy
+  command with the right file.

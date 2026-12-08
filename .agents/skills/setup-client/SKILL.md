@@ -4,6 +4,8 @@ description: Install Cash for Cars Lead System for a client or a car-buying busi
 ---
 
 Read [SETUP.md](../../../SETUP.md) and follow it in the person's language.
+For the README prompt, clone the public repo yourself if needed and reopen
+the instructions from the selected stable release.
 For a new installation, ask which country and language the sellers need
 before step 1. To resume, use the same repository folder and release. Check
 what is already configured without printing secrets, and ask for the next
@@ -30,4 +32,6 @@ For every hosting option, use [Accounts, tools and domain](../../../SETUP.md#acc
 Check what exists before starting login, installing tools or buying a service.
 Help a first-time user register and obtain a domain when needed.
 
-For Amvera, follow SETUP.md and docs/deploy-amvera.md in the chosen release. Guide the owner through private sign-in and the one-time secret and DNS steps. Obtain approval before paid actions and report which cloud checks are still pending.
+For Amvera, use the [provider guide](../../../docs/deploy-amvera.md). Explain
+the preview, verify photo recovery and use the shared phone test. Ask the
+owner to enter credentials or approve a charge only when that step is needed.

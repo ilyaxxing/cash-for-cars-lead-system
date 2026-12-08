@@ -3,6 +3,44 @@ import { formatPhone, prepareRegion } from '../shared/region'
 import { reply } from './contact'
 import { createFormatter } from './format'
 
+describe('notification setup', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  function mockWorker(ready: Promise<unknown>) {
+    const register = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('navigator', { userAgent: 'test browser', serviceWorker: { register, ready } })
+    vi.stubGlobal('window', { isSecureContext: true, PushManager: class {} })
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    return register
+  }
+
+  it('fails within ten seconds instead of waiting indefinitely for a worker', async () => {
+    vi.useFakeTimers()
+    mockWorker(new Promise(() => {}))
+    const { currentSubscription } = await import('./push')
+    const result = expect(currentSubscription()).rejects.toThrow('did not become ready')
+    await vi.advanceTimersByTimeAsync(10_000)
+    await result
+  })
+
+  it('retries registration after a failure and reads the current device', async () => {
+    const subscription = { endpoint: 'https://push.invalid/current-device' }
+    const register = mockWorker(Promise.resolve({
+      pushManager: { getSubscription: async () => subscription },
+    }))
+    register.mockRejectedValueOnce(new Error('worker could not load'))
+    const { currentSubscription } = await import('./push')
+    await expect(currentSubscription()).rejects.toThrow('worker could not load')
+    await expect(currentSubscription()).resolves.toEqual(subscription)
+    expect(register).toHaveBeenLastCalledWith('/app/sw.js', { scope: '/app/' })
+    expect(register).toHaveBeenCalledTimes(2)
+  })
+})
+
 const fmt = createFormatter('en-US', 'America/New_York', {
   today: (time) => `Today, ${time}`,
   yesterday: (time) => `Yesterday, ${time}`,

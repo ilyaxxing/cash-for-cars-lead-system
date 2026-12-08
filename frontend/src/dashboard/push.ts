@@ -24,8 +24,30 @@ export function permission(): Permission {
   return Notification.permission as Permission
 }
 
+const REGISTRATION_TIMEOUT_MS = 10_000
+
+let worker: Promise<ServiceWorkerRegistration> | undefined
+
+export function registerWorker(): Promise<ServiceWorkerRegistration> {
+  worker ??= navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch((error: unknown) => {
+    worker = undefined  // A later tap can retry an unsuccessful registration.
+    throw error
+  })
+  return worker
+}
+
 async function registration(): Promise<ServiceWorkerRegistration> {
-  return navigator.serviceWorker.ready
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      registerWorker().then(() => navigator.serviceWorker.ready),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Dashboard service worker did not become ready')), REGISTRATION_TIMEOUT_MS)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export async function currentSubscription(): Promise<PushSubscription | null> {

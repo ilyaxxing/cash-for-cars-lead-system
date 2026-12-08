@@ -32,10 +32,11 @@ def main() -> None:
             digest,
             Path(tempfile.mkdtemp(prefix="cfc-brand-")),
         )
-        uploads = Path("/data/uploads")
-        uploads.mkdir(exist_ok=True)
-        with tempfile.TemporaryFile(dir=uploads):
-            pass
+        if settings["STORAGE_BACKEND"] == "volume":
+            uploads = Path("/data/uploads")
+            uploads.mkdir(exist_ok=True)
+            with tempfile.TemporaryFile(dir=uploads):
+                pass
     except (KeyError, ValueError, OSError, InvalidToken):
         sys.exit("Check the Amvera configuration secret, Data upload and volume permissions.")
     os.environ.update(settings)

@@ -12,6 +12,14 @@ from app.amvera_start import load_bundle
 from tools import deploy_amvera as amvera
 
 SHA = "a" * 40
+VERSIONED_BUCKET = {
+    "STORAGE_BACKEND": "s3",
+    "S3_ENDPOINT_URL": "https://objects.example.com",
+    "S3_REGION": "test-region",
+    "S3_BUCKET": "buyer-photos",
+    "S3_ACCESS_KEY_ID": "fixture",
+    "S3_SECRET_ACCESS_KEY": "fixture-only",
+}
 
 
 @pytest.fixture
@@ -92,6 +100,61 @@ def test_only_data_upload_gets_confirmation(monkeypatch):
     amvera.run(["amvera", "upload", "data", "--slug", "test-app"])
     amvera.run(["git", "push", "origin", "HEAD:refs/heads/master"])
     assert inputs == ["yes\n", None]
+
+
+def test_versioned_bucket_passes_only_in_the_encrypted_configuration(installation, tmp_path):
+    env, target = amvera.prepare(installation)
+    env.update(VERSIONED_BUCKET)
+    token, _ = amvera.configuration(env, target, SHA)
+    values = load_bundle(
+        env["AMVERA_CONFIG_KEY"], token, hashlib.sha256(token).hexdigest(), tmp_path
+    )
+    assert VERSIONED_BUCKET.items() <= values.items()
+    key = env["AMVERA_CONFIG_KEY"]
+    marker = amvera.storage_binding(values, key)
+    assert marker == amvera.storage_binding({**values, "S3_ACCESS_KEY_ID": "rotated"}, key)
+    assert marker != amvera.storage_binding({**values, "S3_BUCKET": "another-buyer"}, key)
+    assert "buyer-photos" not in marker
+
+
+@pytest.mark.parametrize("status", ["Enabled", "Suspended", None, "AccessDenied"])
+def test_versioning_is_required_before_deployment(monkeypatch, status):
+    import boto3
+    from botocore.exceptions import ClientError
+
+    class Bucket:
+        def get_bucket_versioning(self, *, Bucket):
+            assert Bucket == VERSIONED_BUCKET["S3_BUCKET"]
+            if status == "AccessDenied":
+                raise ClientError({"Error": {"Code": status}}, "GetBucketVersioning")
+            return {"Status": status} if status else {}
+
+    monkeypatch.setattr(boto3, "client", lambda *args, **kwargs: Bucket())
+    if status == "Enabled":
+        amvera.require_versioning(VERSIONED_BUCKET)
+    else:
+        with pytest.raises(amvera.DeployError, match=r"versioning|GetBucketVersioning"):
+            amvera.require_versioning(VERSIONED_BUCKET)
+
+
+def test_wrong_bucket_requires_planned_migration(installation, monkeypatch):
+    env, target = amvera.prepare(installation)
+    env.update(VERSIONED_BUCKET)
+    events = []
+
+    def run(args, cwd=None):
+        events.append(args[:2])
+        if args[:2] == ["git", "clone"]:
+            repo = amvera.Path(args[-1])
+            repo.mkdir()
+            (repo / ".cfc-version").write_text("legacy-volume-release")
+        return "origin/master" if args[:2] == ["git", "branch"] else ""
+
+    monkeypatch.setattr(amvera, "run", run)
+    monkeypatch.setattr(amvera, "check_remote", lambda *args: None)
+    with pytest.raises(amvera.DeployError, match="different photo store"):
+        amvera.deploy_client(env, target, SHA)
+    assert events == [["git", "clone"], ["git", "branch"], ["git", "checkout"]]
 
 
 def test_already_enabled_backup_schedule(monkeypatch):

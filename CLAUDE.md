@@ -1,12 +1,14 @@
 # Cash for Cars Lead System
 
-> For changing the code. To install an instance for a business, follow [SETUP.md](SETUP.md) (also `/setup-client`).
+> For changing the code. For a setup request, including the README prompt in a
+> new chat, follow [SETUP.md](SETUP.md) (also `/setup-client`). Start with the
+> public repository, stable release and shared account and domain checks.
 
 Lead intake for "we buy cars" dealers, installed one business at a time.
 Business-card-size cards with a QR code, left under the windshield wipers of
 parked cars (the main channel) → mobile web form for the car seller → Postgres →
 Web Push to the owner → owner dashboard (PWA, must work on iPhone).
-One instance per client, in a separate Railway project or on the client's server.
+One instance per client, in its own Railway project, Amvera installation or server.
 
 The repository is public. Write everything as if strangers read it.
 
@@ -60,7 +62,8 @@ The repository is public. Write everything as if strangers read it.
 - Hosting, one instance per client. Printed codes require the client's own domain.
   - Amvera (preview): a separate app, managed database and configuration secret
     in the client's account. Follow the [Amvera guide](docs/deploy-amvera.md).
-    Verify a full cloud installation before claiming production support.
+    Follow the [release checks](docs/amvera-release-checklist.md) before
+    changing the preview label.
   - Railway (`tools/deploy.py`), the default. Per client: app service `app`
     (1 replica: in-memory rate limits and background jobs) + `Postgres`
     (point-in-time recovery, turned on by the deploy script, which stops
