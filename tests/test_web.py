@@ -70,9 +70,17 @@ async def test_business_card_link_tags_the_source(client_for):
     assert response.headers["location"] == "/?src=card"
 
 
+async def test_dashboard_root_redirects_inside_push_scope(client_for):
+    client = client_for()
+    for query in ("", "?source=qr%20code&step=2"):
+        response = await client.get("/app" + query, follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == "/app/" + query
+
+
 async def test_dashboard_routes_serve_the_dashboard_app(client_for):
     client = client_for()
-    for path in ("/app", "/app/leads/42", "/app/settings"):
+    for path in ("/app/", "/app/leads/42", "/app/settings"):
         response = await client.get(path)
         assert response.status_code == 200
         assert "dashboard" in response.text

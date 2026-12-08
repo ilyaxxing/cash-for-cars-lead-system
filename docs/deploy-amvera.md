@@ -1,6 +1,6 @@
 # Amvera installation (preview)
 
-This path needs a first end-to-end cloud test. Offer it when the available
+This path is in preview. Check the full handover on the client’s actual device and domain. Offer it when the available
 region, payment method and managed hosting fit the business. Tell the person
 about the preview before asking them to spend money. Use a release containing
 `tools/deploy_amvera.py`. Use the shared business interview in SETUP.md.
@@ -20,8 +20,8 @@ about the preview before asking them to spend money. Use a release containing
    is missing, explain the installation, obtain permission and follow the
    [official platform instructions](https://docs.amvera.ru/general/cli.html).
    The commands below follow v1.2.3. Have the owner enter credentials in
-   their terminal with `amvera login`. Verify `amvera whoami` and the region.
-   On session expiry, sign in again. For Git use the project HTTPS remote
+   their terminal with `amvera login`. Open the terminal at the password prompt for them; explain that typed characters stay invisible. Verify `amvera whoami` and the region.
+   If commands stop with exit code 2 and no explanation, check the session with `whoami`. Renew an expired login before retrying. A TLS timeout before the password prompt is a connection problem; test connectivity with certificate verification enabled before asking for the password again. For Git use the project HTTPS remote
    and the OS credential helper. Never embed credentials in its URL.
 3. Run `amvera get --region REGION` first, including on resume. Reuse the
    two projects already assigned to this client. CLI v1.2.3 can return exit
@@ -107,10 +107,11 @@ Keep old encrypted bundles for versions that may still run or be rolled back.
   for the enabled schedule and the first completed backup (it can appear the
   next day). A successful scheduling command alone does not prove recoverability.
   After a database stop/start recheck the schedule. [Database restore](https://docs.amvera.ru/databases/postgreSQL.html)
-  creates a new cluster: update the private DB slug and URL together, then redeploy.
+  creates a new billable cluster. In the restore dialog, check the compute plan and disk size against the source before applying. The wizard can select a more expensive plan and a larger disk. Update the private DB slug and URL together, then redeploy and read a known lead.
 - Confirm a Data backup includes the photos and deployment bundle. Rehearse a
   restore to a separate approved test instance, including access to the original
   configuration key. Handle charges and copies of personal data with the owner.
+  A separate manual export can be downloaded with `amvera download data --slug APP --target PRIVATE_ARCHIVE.zip --region REGION`. Download the volume root, validate the archive and compare restored photos with the originals. Keep this archive private.
   [Data backups](https://docs.amvera.ru/applications/backups.html).
 - Follow SETUP steps 7–9 on the custom domain. Check form, test lead, upload,
   dashboard, owner password change and push on the owner's phone. In a test
