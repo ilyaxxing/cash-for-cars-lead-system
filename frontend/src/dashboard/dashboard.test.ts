@@ -22,6 +22,15 @@ describe('photo zoom', () => {
     expect(boundPhoto(panned, view)).toEqual({ scale: 2, x: 155, y: 0 })
   })
 
+  it('allows limited edge movement while fingers are down and only adjusts position on release', () => {
+    const zoom = { scale: 2, x: 180, y: -50 }
+    const view = { imageWidth: 350, imageHeight: 225, viewWidth: 400, viewHeight: 600 }
+    const held = boundPhoto(zoom, view, 0.3)
+    expect(held).toEqual({ scale: 2, x: 159, y: -15 })
+    expect(boundPhoto(held, view, 1 / 0.3)).toEqual(zoom)
+    expect(boundPhoto(zoom, view)).toEqual({ scale: 2, x: 150, y: 0 })
+  })
+
   it('fits and recenters after pinching back to 1x and caps zoom at 4x', () => {
     const at = { x: 25, y: 10 }
     expect(movePhoto({ scale: 2, x: 30, y: 40 }, at, at, 0.4)).toEqual(FIT_PHOTO)

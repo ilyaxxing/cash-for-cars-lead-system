@@ -29,13 +29,15 @@ export function movePhoto(zoom: PhotoZoom, start: PhotoPoint, end: PhotoPoint, f
   }
 }
 
-export function boundPhoto(zoom: PhotoZoom, bounds: PhotoBounds): PhotoZoom {
+export function boundPhoto(zoom: PhotoZoom, bounds: PhotoBounds, resistance = 0): PhotoZoom {
   if (zoom.scale === 1) return FIT_PHOTO
-  const maxX = (bounds.imageWidth * zoom.scale - bounds.viewWidth) / 2
-  const maxY = (bounds.imageHeight * zoom.scale - bounds.viewHeight) / 2
+  const maxX = Math.max(0, (bounds.imageWidth * zoom.scale - bounds.viewWidth) / 2)
+  const maxY = Math.max(0, (bounds.imageHeight * zoom.scale - bounds.viewHeight) / 2)
+  const x = maxX > 0 ? Math.max(-maxX, Math.min(zoom.x, maxX)) : 0
+  const y = maxY > 0 ? Math.max(-maxY, Math.min(zoom.y, maxY)) : 0
   return {
     scale: zoom.scale,
-    x: maxX > 0 ? Math.max(-maxX, Math.min(zoom.x, maxX)) : 0,
-    y: maxY > 0 ? Math.max(-maxY, Math.min(zoom.y, maxY)) : 0,
+    x: x + (zoom.x - x) * resistance,
+    y: y + (zoom.y - y) * resistance,
   }
 }

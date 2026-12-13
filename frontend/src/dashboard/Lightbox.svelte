@@ -43,8 +43,9 @@
   const TAP_SCALE = 2.5
   const TAP_DURATION = 250
   const DOUBLE_TAP_INTERVAL = 320
-  const TAP_MOVEMENT = 10
+  const TAP_MOVEMENT = 6
   const DOUBLE_TAP_MOVEMENT = 32
+  const EDGE_RESISTANCE = 0.3
   type Tap = { point: PhotoPoint; time: number }
   type Grip = { start: PhotoPoint; distance: number; zoom: PhotoZoom; center: PhotoPoint; bounds: PhotoBounds }
 
@@ -104,7 +105,22 @@
     const view = geometry()
     if (!view) return
     const start = gesture(touches)
-    grip = { ...view, start: aroundCenter(start.point, view.center), distance: start.distance, zoom }
+    const current = dragging ? zoom : renderedZoom()
+    grip = {
+      ...view,
+      start: aroundCenter(start.point, view.center),
+      distance: start.distance,
+      // Undo the edge resistance when rebasing so it is applied only once.
+      zoom: boundPhoto(current, view.bounds, 1 / EDGE_RESISTANCE),
+    }
+    return current
+  }
+
+  function renderedZoom(): PhotoZoom {
+    const picture = frame?.querySelector('.picture')
+    if (!picture) return zoom
+    const transform = new DOMMatrixReadOnly(getComputedStyle(picture).transform)
+    return { scale: transform.a, x: transform.e, y: transform.f }
   }
 
   function onTouchStart(event: TouchEvent) {
@@ -112,11 +128,12 @@
     if (event.touches.length >= 2) {
       event.preventDefault()
       tapStart = lastTap = null
+      const current = takeHold(event.touches)
+      if (current) zoom = current
       dragging = true
-      takeHold(event.touches)
     } else {
       tapStart = { point: point(event.touches[0]), time: event.timeStamp }
-      if (zoom.scale > 1) takeHold(event.touches)
+      takeHold(event.touches)
     }
   }
 
@@ -125,12 +142,13 @@
       if (distance(tapStart.point, point(event.touches[0])) <= TAP_MOVEMENT) return
       tapStart = lastTap = null
     }
-    if (!grip) return
+    if (!grip || (!grip.distance && grip.zoom.scale <= 1)) return
     event.preventDefault()
     dragging = true
     const at = gesture(event.touches)
     const factor = grip.distance ? at.distance / grip.distance : 1
-    zoom = boundPhoto(movePhoto(grip.zoom, grip.start, aroundCenter(at.point, grip.center), factor), grip.bounds)
+    const next = movePhoto(grip.zoom, grip.start, aroundCenter(at.point, grip.center), factor)
+    zoom = boundPhoto(next, grip.bounds, EDGE_RESISTANCE)
   }
 
   function onTouchEnd(event: TouchEvent) {
@@ -141,7 +159,10 @@
       return
     }
     grip = null
-    dragging = false
+    if (dragging) {
+      dragging = false
+      settleZoom()
+    }
 
     const tap = tapStart
     tapStart = null
@@ -169,7 +190,7 @@
     zoom = boundPhoto(movePhoto(FIT_PHOTO, focus, focus, TAP_SCALE), view.bounds)
   }
 
-  function onResize() {
+  function settleZoom() {
     const view = geometry()
     if (view) zoom = boundPhoto(zoom, view.bounds)
   }
@@ -197,7 +218,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} onresize={onResize} />
+<svelte:window onkeydown={onKey} onresize={settleZoom} />
 
 <div role="dialog" aria-modal="true" aria-label={t('dashboard.lead.preview')} class="lightbox">
   <div class="top">
@@ -210,7 +231,7 @@
     </button>
   </div>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="stage" style:padding="0 {dash.desk ? '76px' : '12px'} 28px" onclick={() => (dash.lightbox = null)}>
+  <div class="stage" class:desktop={dash.desk} onclick={() => (dash.lightbox = null)}>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
       bind:this={frame}
@@ -259,9 +280,8 @@
     z-index: 40;
     display: flex;
     flex-direction: column;
-    /* Solid: at 95% the lead's text ghosted through around the photo. */
-    background: #060707;
-    animation: ui-fade 0.18s both;
+    /* Keep the background opaque while the photo fades in. */
+    background: #000;
     padding-top: env(safe-area-inset-top);
   }
 
@@ -314,15 +334,16 @@
     isolation: isolate;
   }
 
+  .stage.desktop {
+    padding: 0 76px 28px;
+  }
+
   .frame {
     position: relative;
     width: 100%;
     max-width: 1200px;
-    max-height: 100%;
-    aspect-ratio: 3 / 2;
-    border-radius: 10px;
-    background: var(--surface);
-    animation: ui-pop-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    height: 100%;
+    animation: ui-fade 0.18s both;
     /* The photo's own gestures replace the browser's. */
     touch-action: none;
   }
@@ -330,8 +351,6 @@
   .picture {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    overflow: hidden;
     transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
