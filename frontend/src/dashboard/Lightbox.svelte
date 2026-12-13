@@ -222,10 +222,10 @@
 
 <div role="dialog" aria-modal="true" aria-label={t('dashboard.lead.preview')} class="lightbox">
   <div class="top">
-    <span class="caption">
-      <span class="label">{t('dashboard.lead.photo_tag', { n: String(index + 1).padStart(2, '0'), label: label(index) })}</span>
-      <span>{index + 1} / {photos.length}</span>
-    </span>
+    <div class="caption" aria-live="polite" aria-atomic="true">
+      <span class="label">{label(index)}</span>
+      <span class="photo-index">{index + 1} / {photos.length}</span>
+    </div>
     <button class="close" aria-label={t('dashboard.lead.close_preview')} onclick={() => (dash.lightbox = null)}>
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="#F4F3EE" stroke-width="1.6" stroke-linecap="round" /></svg>
     </button>
@@ -286,39 +286,63 @@
   }
 
   .top {
-    flex: none;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    height: 64px;
-    padding: 0 16px 0 22px;
+    gap: 16px;
+    padding: calc(env(safe-area-inset-top) + 10px) max(16px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, rgb(0 0 0 / .7), rgb(0 0 0 / 0));
+    pointer-events: none;
   }
 
   .caption {
     display: flex;
-    gap: 14px;
-    font: 500 12px/1 var(--font-mono);
-    color: var(--text-muted);
+    align-items: center;
+    min-width: 0;
+    gap: 10px;
+    color: #fff;
+    text-shadow: 0 1px 8px rgb(0 0 0 / .8);
   }
 
   .label {
-    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 14px/1.3 var(--font-sans);
+  }
+
+  .photo-index {
+    flex: none;
+    padding: 4px 7px;
+    border: 1px solid rgb(255 255 255 / .2);
+    border-radius: 999px;
+    background: rgb(0 0 0 / .35);
+    font: 500 11px/1.2 var(--font-mono);
   }
 
   .close {
+    flex: none;
     width: 44px;
     height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--bg);
+    border: 1px solid rgb(255 255 255 / .25);
+    border-radius: 50%;
+    background: rgb(0 0 0 / .5);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    pointer-events: auto;
   }
 
-  .close:hover,
+  .close:hover {
+    background: rgb(34 34 34 / .75);
+  }
+
   .arrow:hover {
     background: var(--surface);
   }

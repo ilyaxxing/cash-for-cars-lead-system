@@ -3,8 +3,26 @@ import { formatPhone, prepareRegion } from '../shared/region'
 import { reply } from './contact'
 import { createFormatter } from './format'
 import { leadPanelMotion } from './leadPanelMotion'
+import { fontsReadyBeforeDeadline } from './launch'
 import { adjacentPhotoUrls } from './photoNavigation'
 import { boundPhoto, FIT_PHOTO, movePhoto } from './photoZoom'
+
+describe('dashboard launch fonts', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('reveals the dashboard as soon as its fonts are ready', async () => {
+    vi.useFakeTimers()
+    expect(await fontsReadyBeforeDeadline(Promise.resolve())).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('falls back after the deadline if a font stays unavailable', async () => {
+    vi.useFakeTimers()
+    const ready = fontsReadyBeforeDeadline(new Promise(() => {}), 2500)
+    await vi.advanceTimersByTimeAsync(2500)
+    await expect(ready).resolves.toBe(false)
+  })
+})
 
 describe('photo zoom', () => {
   it('keeps the midpoint on the same spot when adding zoom to an existing pinch', () => {
