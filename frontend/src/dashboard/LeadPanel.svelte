@@ -132,7 +132,7 @@
       </button>
     </div>
 
-    <div class="scroll" bind:this={scroller} transition:panelTransition={{ layer: 'body', desktop: dash.desk }}>
+    <div class="scroll" bind:this={scroller} in:panelTransition={{ layer: 'body', desktop: dash.desk }}>
       {#if lead && car}
         <div class="content" style:padding={dash.desk ? '28px 32px 48px' : '20px 16px 28px'}>
           <div class="top">

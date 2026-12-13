@@ -11,8 +11,8 @@ export function leadPanelMotion(layer: LeadPanelLayer, desktop: boolean, reduced
       css: (progress: number, remaining: number) => `transform: translateX(${remaining * 28}px); opacity: ${progress}`,
     }
   }
-  // On phones the frame covers the list from edge to edge, including during
-  // the outro. Only the body softens; the frame and controls stay in place.
+  // Fade content in on phones. Closing returns directly to the list so the
+  // opaque panel never dims before it goes away.
   if (!desktop && layer === 'body') {
     return {
       duration: 160,
