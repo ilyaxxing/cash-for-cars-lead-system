@@ -1,6 +1,7 @@
 <script lang="ts">
   // Full-screen photo viewer with arrows, keyboard navigation and zoom.
   import { getContext } from 'svelte'
+  import { adjacentPhotoUrls } from './photoNavigation'
   import type { DashboardState } from './state.svelte'
 
   const dash = getContext<DashboardState>('dashboard')
@@ -9,6 +10,18 @@
   const photos = $derived(dash.detail?.photos ?? [])
   const index = $derived(dash.lightbox ?? 0)
   const photo = $derived(photos[index])
+  const preloaded = new Set<string>()
+
+  $effect(() => {
+    for (const url of adjacentPhotoUrls(photos, index)) {
+      if (preloaded.has(url)) continue
+      preloaded.add(url)
+      const image = new Image()
+      image.fetchPriority = 'low'
+      image.onerror = () => preloaded.delete(url)
+      image.src = url
+    }
+  })
 
   function label(i: number): string {
     const item = photos[i]
@@ -193,14 +206,25 @@
       ondblclick={onDoubleClick}
     >
       {#if photo}
-        <img
-          src={photo.url}
-          alt={label(index)}
-          class:pinching
-          style:transform-origin="{originX}% {originY}%"
-          style:transform="translate({shiftX}px, {shiftY}px) scale({scale})"
-          draggable="false"
-        />
+        {#key photo.url}
+          <div
+            class="picture"
+            class:pinching
+            role="img"
+            aria-label={label(index)}
+            style:transform-origin="{originX}% {originY}%"
+            style:transform="translate({shiftX}px, {shiftY}px) scale({scale})"
+          >
+            <img src={photo.thumbUrl} alt="" draggable="false" />
+            <img
+              class="full"
+              src={photo.url}
+              alt=""
+              draggable="false"
+              onload={(event) => event.currentTarget.classList.add('loaded')}
+            />
+          </div>
+        {/key}
       {/if}
     </div>
     {#if photos.length > 1}
@@ -288,20 +312,33 @@
     touch-action: none;
   }
 
+  .picture {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
   img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
     user-select: none;
     -webkit-user-select: none;
   }
 
   /* Follow the fingers directly while they move. */
-  img.pinching {
+  .picture.pinching {
     transition: none;
+  }
+
+  .full {
+    opacity: 0;
+  }
+
+  .full:global(.loaded) {
+    opacity: 1;
   }
 
   /* Zoomed, the photo may grow past its frame and over the controls. */

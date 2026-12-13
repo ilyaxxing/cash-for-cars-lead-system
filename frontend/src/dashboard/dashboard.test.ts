@@ -3,6 +3,22 @@ import { formatPhone, prepareRegion } from '../shared/region'
 import { reply } from './contact'
 import { createFormatter } from './format'
 import { leadPanelMotion } from './leadPanelMotion'
+import { adjacentPhotoUrls } from './photoNavigation'
+
+describe('photo preview preloading', () => {
+  const photos = ['front', 'rear', 'cabin', 'dash'].map((url) => ({ url }))
+
+  it('preloads the previous and next photo, including across the wraparound', () => {
+    expect(adjacentPhotoUrls(photos, 0)).toEqual(['dash', 'rear'])
+    expect(adjacentPhotoUrls(photos, 3)).toEqual(['cabin', 'front'])
+  })
+
+  it('prefetches a single neighbor only once and skips absent photos', () => {
+    expect(adjacentPhotoUrls(photos.slice(0, 2), 0)).toEqual(['rear'])
+    expect(adjacentPhotoUrls(photos.slice(0, 1), 0)).toEqual([])
+    expect(adjacentPhotoUrls(photos, 4)).toEqual([])
+  })
+})
 
 describe('lead panel motion', () => {
   it('keeps the phone frame fixed and opaque while fading only the body', () => {

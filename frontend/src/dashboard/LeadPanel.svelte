@@ -101,7 +101,8 @@
   }
 
   $effect(() => {
-    void dash.openId
+    // The closing panel stays visible through its outro at its current scroll position.
+    if (dash.openId === null) return
     if (scroller) scroller.scrollTop = 0
     draft = ''
   })
