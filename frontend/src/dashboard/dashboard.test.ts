@@ -5,19 +5,20 @@ import { createFormatter } from './format'
 import { leadPanelMotion } from './leadPanelMotion'
 
 describe('lead panel motion', () => {
-  it('reveals the phone panel without translating or fading the full-screen surface', () => {
-    const motion = leadPanelMotion(false, false)
+  it('keeps the phone frame fixed and opaque while fading only the body', () => {
+    expect(leadPanelMotion('frame', false, false)).toEqual({ duration: 0 })
+    const motion = leadPanelMotion('body', false, false)
     expect(motion.duration).toBeGreaterThan(0)
-    expect(motion.css(0, 1)).toBe('clip-path: inset(0 0 0 28px)')
-    expect(motion.css(0.5, 0.5)).toBe('clip-path: inset(0 0 0 14px)')
-    expect(motion.css(1, 0)).toBe('clip-path: inset(0 0 0 0px)')
+    expect(motion.css?.(0, 1)).toBe('opacity: 0.55')
+    expect(motion.css?.(1, 0)).toBe('opacity: 1')
   })
 
   it('keeps the desktop slide and honors reduced motion at both widths', () => {
-    const motion = leadPanelMotion(true, false)
-    expect(motion.css(0.5, 0.5)).toBe('transform: translateX(14px); opacity: 0.5')
-    expect(leadPanelMotion(false, true).duration).toBe(0)
-    expect(leadPanelMotion(true, true).duration).toBe(0)
+    const motion = leadPanelMotion('frame', true, false)
+    expect(motion.css?.(0.5, 0.5)).toBe('transform: translateX(14px); opacity: 0.5')
+    expect(leadPanelMotion('body', true, false).duration).toBe(0)
+    expect(leadPanelMotion('body', false, true).duration).toBe(0)
+    expect(leadPanelMotion('frame', true, true).duration).toBe(0)
   })
 })
 

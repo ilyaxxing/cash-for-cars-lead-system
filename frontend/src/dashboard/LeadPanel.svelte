@@ -11,7 +11,7 @@
   import type { Status } from './api'
   import { summarize } from './car'
   import { reply } from './contact'
-  import { leadPanelMotion } from './leadPanelMotion'
+  import { leadPanelMotion, type LeadPanelLayer } from './leadPanelMotion'
   import type { DashboardState } from './state.svelte'
 
   const dash = getContext<DashboardState>('dashboard')
@@ -78,12 +78,13 @@
   const target = $derived(answer.href.startsWith('https:') ? '_blank' : undefined)
   const lastChange = $derived(lead?.events[0])
 
-  function panelTransition(_panel: Element, desktop: boolean) {
-    return leadPanelMotion(desktop, window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  function panelTransition(_element: Element, { layer, desktop }: { layer: LeadPanelLayer; desktop: boolean }) {
+    return leadPanelMotion(layer, desktop, window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }
 
-  function backdropTransition(backdrop: Element) {
-    return fade(backdrop, { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180 })
+  function backdropTransition(backdrop: Element, desktop: boolean) {
+    const animate = desktop && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    return fade(backdrop, { duration: animate ? 180 : 0 })
   }
 
   function selectPhone() {
@@ -109,8 +110,8 @@
 {#if dash.openId !== null}
 <div class="overlay">
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="backdrop" aria-hidden="true" onclick={() => dash.close()} transition:backdropTransition></div>
-  <div class="panel" class:desktop={dash.desk} role="dialog" aria-modal="true" aria-label={car?.title ?? ''} transition:panelTransition={dash.desk}>
+  <div class="backdrop" aria-hidden="true" onclick={() => dash.close()} transition:backdropTransition={dash.desk}></div>
+  <div class="panel" class:desktop={dash.desk} role="dialog" aria-modal="true" aria-label={car?.title ?? ''} transition:panelTransition={{ layer: 'frame', desktop: dash.desk }}>
     <div class="bar" style:padding={dash.desk ? '0 16px 0 12px' : '0 12px 0 6px'}>
       <button class="icon-button" aria-label={t('dashboard.lead.close')} onclick={() => dash.close()}>
         {#if dash.desk}
@@ -130,7 +131,7 @@
       </button>
     </div>
 
-    <div class="scroll" bind:this={scroller}>
+    <div class="scroll" bind:this={scroller} transition:panelTransition={{ layer: 'body', desktop: dash.desk }}>
       {#if lead && car}
         <div class="content" style:padding={dash.desk ? '28px 32px 48px' : '20px 16px 28px'}>
           <div class="top">

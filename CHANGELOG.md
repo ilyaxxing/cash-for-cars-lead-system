@@ -17,7 +17,7 @@
 - Redirect `/app` into the dashboard service worker's scope while preserving
   the query string. Bound service-worker readiness during notification setup
   and make the dashboard send its test notification to the current device.
-- Keep the mobile lead panel opaque and within the viewport while opening and closing it.
+- Keep the mobile lead panel stationary and opaque while its contents fade in and out.
 - Require a business-owned domain for printable QR links on Amvera, as on
   Railway.
 - Pin the fixed OpenTelemetry API dependency used by FastAPI (GHSA-mf5v-w3w3-f6cg).
