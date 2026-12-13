@@ -22,6 +22,7 @@
 - Preserve the lead's scroll position while closing. Show the selected photo's thumbnail immediately and preload neighboring originals in the photo viewer.
 - Keep photos zoomed after a pinch. Drag a zoomed photo with one finger and double-tap to zoom in or return to full view. Fit photos against a black viewer background and let them follow the gesture smoothly near the edges.
 - Show a branded dashboard launch screen until the first view and fonts are ready. Overlay photo controls so the header takes up no space in the viewer.
+- Make the mobile bottom navigation and lead action bar more compact while respecting the home indicator.
 - Require a business-owned domain for printable QR links on Amvera, as on
   Railway.
 - Pin the fixed OpenTelemetry API dependency used by FastAPI (GHSA-mf5v-w3w3-f6cg).

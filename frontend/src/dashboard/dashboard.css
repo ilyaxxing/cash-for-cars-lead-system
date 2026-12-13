@@ -1,5 +1,9 @@
 /* Animations and shared pieces of the owner dashboard, as in the design. */
 
+:root {
+  --dashboard-bottom-padding: max(6px, env(safe-area-inset-bottom, 0px));
+}
+
 @keyframes ui-pop-in {
   from {
     opacity: 0;

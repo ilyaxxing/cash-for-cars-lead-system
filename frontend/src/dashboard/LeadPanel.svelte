@@ -1079,7 +1079,7 @@
     flex: none;
     display: flex;
     gap: 8px;
-    padding: 12px 16px max(10px, env(safe-area-inset-bottom));
+    padding: 8px 16px var(--dashboard-bottom-padding);
     border-top: 1px solid #222424;
     background: var(--bg);
     container-type: inline-size;
