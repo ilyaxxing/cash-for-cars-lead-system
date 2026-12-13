@@ -2,6 +2,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatPhone, prepareRegion } from '../shared/region'
 import { reply } from './contact'
 import { createFormatter } from './format'
+import { leadPanelMotion } from './leadPanelMotion'
+
+describe('lead panel motion', () => {
+  it('reveals the phone panel without translating or fading the full-screen surface', () => {
+    const motion = leadPanelMotion(false, false)
+    expect(motion.duration).toBeGreaterThan(0)
+    expect(motion.css(0, 1)).toBe('clip-path: inset(0 0 0 28px)')
+    expect(motion.css(0.5, 0.5)).toBe('clip-path: inset(0 0 0 14px)')
+    expect(motion.css(1, 0)).toBe('clip-path: inset(0 0 0 0px)')
+  })
+
+  it('keeps the desktop slide and honors reduced motion at both widths', () => {
+    const motion = leadPanelMotion(true, false)
+    expect(motion.css(0.5, 0.5)).toBe('transform: translateX(14px); opacity: 0.5')
+    expect(leadPanelMotion(false, true).duration).toBe(0)
+    expect(leadPanelMotion(true, true).duration).toBe(0)
+  })
+})
 
 describe('notification setup', () => {
   afterEach(() => {

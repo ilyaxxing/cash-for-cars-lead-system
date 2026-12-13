@@ -104,7 +104,7 @@
     </nav>
   {/if}
 
-  {#if dash.openId !== null}<LeadPanel />{/if}
+  <LeadPanel />
   {#if dash.lightbox !== null && dash.detail}<Lightbox />{/if}
 
   {#if dash.toast}

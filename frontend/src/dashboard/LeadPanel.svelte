@@ -4,12 +4,14 @@
   import CopyButton from './CopyButton.svelte'
   import { telegramUsername } from '../shared/telegram'
   import { getContext } from 'svelte'
+  import { fade } from 'svelte/transition'
   import { TEST_SOURCE } from '../form/engine'
   import type { FieldSpec } from '../shared/config'
   import { formatPhone } from '../shared/region'
   import type { Status } from './api'
   import { summarize } from './car'
   import { reply } from './contact'
+  import { leadPanelMotion } from './leadPanelMotion'
   import type { DashboardState } from './state.svelte'
 
   const dash = getContext<DashboardState>('dashboard')
@@ -23,7 +25,6 @@
 
   const lead = $derived(dash.detail)
   const car = $derived(lead ? summarize(present, lead) : null)
-  const panelWidth = $derived(dash.desk ? Math.min(800, dash.width - 80) : dash.width)
   const position = $derived(dash.navIds.indexOf(dash.openId ?? -1))
   const purged = $derived(Boolean(lead?.purgedAt))
 
@@ -77,6 +78,14 @@
   const target = $derived(answer.href.startsWith('https:') ? '_blank' : undefined)
   const lastChange = $derived(lead?.events[0])
 
+  function panelTransition(_panel: Element, desktop: boolean) {
+    return leadPanelMotion(desktop, window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }
+
+  function backdropTransition(backdrop: Element) {
+    return fade(backdrop, { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180 })
+  }
+
   function selectPhone() {
     if (!phoneText) return
     const range = document.createRange()
@@ -97,10 +106,11 @@
   })
 </script>
 
+{#if dash.openId !== null}
 <div class="overlay">
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="backdrop" aria-hidden="true" onclick={() => dash.close()}></div>
-  <div class="panel" role="dialog" aria-modal="true" aria-label={car?.title ?? ''} style:width="{panelWidth}px">
+  <div class="backdrop" aria-hidden="true" onclick={() => dash.close()} transition:backdropTransition></div>
+  <div class="panel" class:desktop={dash.desk} role="dialog" aria-modal="true" aria-label={car?.title ?? ''} transition:panelTransition={dash.desk}>
     <div class="bar" style:padding={dash.desk ? '0 16px 0 12px' : '0 12px 0 6px'}>
       <button class="icon-button" aria-label={t('dashboard.lead.close')} onclick={() => dash.close()}>
         {#if dash.desk}
@@ -134,7 +144,7 @@
                 <h2 style:font-size={dash.desk ? '50px' : '40px'}>{car.title}</h2>
                 <span class="sub">{car.sub}</span>
               </div>
-              <div class="price-block" style:align-items={panelWidth >= 560 ? 'flex-end' : 'flex-start'}>
+              <div class="price-block">
                 <span class="mono-label small">{t('dashboard.lead.asking_price')}</span>
                 {#if car.price}
                   <span class="price" style:font-size={dash.desk ? '50px' : '42px'}>{car.price}</span>
@@ -150,7 +160,7 @@
               <span id="status-label" class="box-title">{t('dashboard.lead.status_title')}</span>
               <span class="box-meta">{lastChange ? t('dashboard.lead.updated', { when: dash.fmt.when(lastChange.createdAt) }) : t('dashboard.lead.not_processed')}</span>
             </div>
-            <div role="radiogroup" aria-labelledby="status-label" class="options" style:grid-template-columns={panelWidth >= 560 ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))'}>
+            <div role="radiogroup" aria-labelledby="status-label" class="options">
               {#each STATUSES as status (status)}
                 {@const on = lead.status === status}
                 <button role="radio" aria-checked={on} class="option status-{status}" class:on onclick={() => dash.requestStatus(status)}>
@@ -189,7 +199,7 @@
             {/if}
           </div>
 
-          <div class="columns" style:grid-template-columns={panelWidth >= 640 ? 'minmax(0, 1.1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'}>
+          <div class="columns">
             <div class="card-box">
               <div class="mono-label card-head">{t('dashboard.lead.vehicle')}</div>
               {#each carFields as field (field.id)}
@@ -328,6 +338,7 @@
     {/if}
   </div>
 </div>
+{/if}
 
 <style>
   .overlay {
@@ -336,24 +347,29 @@
     z-index: 20;
     display: flex;
     justify-content: flex-end;
+    overflow: hidden;
+    overflow: clip;
   }
 
   .backdrop {
     position: absolute;
     inset: 0;
     background: rgba(0, 0, 0, 0.55);
-    animation: ui-fade 0.18s both;
   }
 
   .panel {
     position: relative;
+    width: 100%;
     height: 100%;
     display: flex;
     flex-direction: column;
     background: var(--bg);
-    border-left: 1px solid var(--line);
-    animation: ui-panel 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     padding-top: env(safe-area-inset-top);
+  }
+
+  .panel.desktop {
+    width: min(800px, calc(100% - 80px));
+    border-left: 1px solid var(--line);
   }
 
   .bar {
@@ -424,6 +440,7 @@
   .scroll {
     flex: 1;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
   }
 
@@ -513,6 +530,13 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    align-items: flex-start;
+  }
+
+  @media (min-width: 560px) {
+    .price-block {
+      align-items: flex-end;
+    }
   }
 
   .mono-label.small {
@@ -562,7 +586,14 @@
 
   .options {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
+  }
+
+  @media (min-width: 560px) {
+    .options {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .option {
@@ -719,8 +750,15 @@
 
   .columns {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     align-items: start;
+  }
+
+  @media (min-width: 640px) {
+    .columns {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    }
   }
 
   .card-box {
