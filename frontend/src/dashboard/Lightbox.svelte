@@ -2,6 +2,7 @@
   // Full-screen photo viewer with arrows, keyboard navigation and zoom.
   import { getContext } from 'svelte'
   import { adjacentPhotoUrls } from './photoNavigation'
+  import { boundPhoto, FIT_PHOTO, movePhoto, type PhotoBounds, type PhotoPoint, type PhotoZoom } from './photoZoom'
   import type { DashboardState } from './state.svelte'
 
   const dash = getContext<DashboardState>('dashboard')
@@ -39,128 +40,143 @@
     if (event.key === 'ArrowLeft') move(-1)
   }
 
-  // Zoom like Instagram: pinch with two fingers to look closer; the photo
-  // follows the fingers and may grow past its frame. Lift one finger and the
-  // other keeps holding and moving it; it springs back only when no finger is
-  // left. The page itself never zooms (shared/noZoom.ts). With a mouse, a
-  // double click zooms in on a spot and back out.
-  interface Point {
-    x: number
-    y: number
-  }
+  const TAP_SCALE = 2.5
+  const TAP_DURATION = 250
+  const DOUBLE_TAP_INTERVAL = 320
+  const TAP_MOVEMENT = 10
+  const DOUBLE_TAP_MOVEMENT = 32
+  type Tap = { point: PhotoPoint; time: number }
+  type Grip = { start: PhotoPoint; distance: number; zoom: PhotoZoom; center: PhotoPoint; bounds: PhotoBounds }
 
-  const MAX_SCALE = 4
-  const CLICK_SCALE = 2.5
   let frame: HTMLDivElement | undefined = $state()
-  let scale = $state(1)
-  let shiftX = $state(0)
-  let shiftY = $state(0)
-  let originX = $state(50)
-  let originY = $state(50)
-  let pinching = $state(false)
-  // Drawn above the controls while zoomed or springing back.
-  let lifted = $state(false)
-  // The gesture so far: where the fingers started from, and the zoom and
-  // shift at that moment, so a finger lifted or added changes nothing.
-  let grip: { start: Point; distance: number; scale: number; x: number; y: number } | null = null
-  let lastTouch = 0
-  let settleTimer: ReturnType<typeof setTimeout> | undefined
+  let zoom = $state(FIT_PHOTO)
+  let dragging = $state(false)
+  let grip: Grip | null = null
+  let tapStart: Tap | null = null
+  let lastTap: Tap | null = null
+  let lastTouch = -Infinity
 
   // Every photo opens at full view.
   $effect(() => {
     void index
-    resetZoom()
+    zoom = FIT_PHOTO
+    dragging = false
+    grip = null
+    tapStart = lastTap = null
   })
 
-  function resetZoom() {
-    scale = 1
-    shiftX = 0
-    shiftY = 0
-    // Back under the controls once the spring-back is over. A timer, not
-    // transitionend: with reduced motion there is no transition to end.
-    clearTimeout(settleTimer)
-    settleTimer = setTimeout(() => {
-      if (scale === 1 && !pinching) lifted = false
-    }, 300)
-  }
-
-  // Zoom around this point of the frame.
-  function originAt(at: Point) {
-    if (!frame) return
+  function geometry() {
+    if (!frame?.parentElement) return
+    const { clientWidth: width, clientHeight: height } = frame
+    if (!width || !height) return
     const box = frame.getBoundingClientRect()
-    originX = ((at.x - box.left) / box.width) * 100
-    originY = ((at.y - box.top) / box.height) * 100
+    const view = frame.parentElement.getBoundingClientRect()
+    const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    const image = frame.querySelector<HTMLImageElement>('img.full.loaded') ?? frame.querySelector('img')
+    const ratio = image?.naturalHeight ? image.naturalWidth / image.naturalHeight : width / height
+    const bounds: PhotoBounds = {
+      imageWidth: Math.min(width, height * ratio),
+      imageHeight: Math.min(height, width / ratio),
+      viewWidth: 2 * Math.min(center.x - view.left, view.right - center.x),
+      viewHeight: 2 * Math.min(center.y - view.top, view.bottom - center.y),
+    }
+    return { center, bounds }
   }
 
-  const point = (touch: Touch): Point => ({ x: touch.clientX, y: touch.clientY })
-  const middle = (a: Touch, b: Touch): Point => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 })
-  const distance = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+  function aroundCenter(point: PhotoPoint, center: PhotoPoint): PhotoPoint {
+    return { x: point.x - center.x, y: point.y - center.y }
+  }
 
-  // Start (or restart, when a finger comes or goes) from the current zoom.
-  function takeHold(touches: TouchList) {
-    if (touches.length >= 2) {
-      const [a, b] = [touches[0], touches[1]]
-      grip = { start: middle(a, b), distance: distance(a, b), scale, x: shiftX, y: shiftY }
-    } else if (touches.length === 1) {
-      grip = { start: point(touches[0]), distance: 0, scale, x: shiftX, y: shiftY }
+  function gesture(touches: TouchList) {
+    const first = touches[0]
+    const second = touches[1] ?? first
+    return {
+      point: { x: (first.clientX + second.clientX) / 2, y: (first.clientY + second.clientY) / 2 },
+      distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
     }
   }
 
+  const point = (touch: Touch): PhotoPoint => ({ x: touch.clientX, y: touch.clientY })
+  const distance = (a: PhotoPoint, b: PhotoPoint) => Math.hypot(a.x - b.x, a.y - b.y)
+
+  // Rebasing on the current view lets a pinch turn into a drag without a jump.
+  function takeHold(touches: TouchList) {
+    const view = geometry()
+    if (!view) return
+    const start = gesture(touches)
+    grip = { ...view, start: aroundCenter(start.point, view.center), distance: start.distance, zoom }
+  }
+
   function onTouchStart(event: TouchEvent) {
-    lastTouch = Date.now()
+    lastTouch = event.timeStamp
     if (event.touches.length >= 2) {
       event.preventDefault()
-      if (!pinching) {
-        // A new pinch zooms around the point between the fingers.
-        const [a, b] = [event.touches[0], event.touches[1]]
-        resetZoom()
-        originAt(middle(a, b))
-        pinching = true
-        lifted = true
-      }
+      tapStart = lastTap = null
+      dragging = true
       takeHold(event.touches)
-    } else if (pinching) {
-      takeHold(event.touches)
+    } else {
+      tapStart = { point: point(event.touches[0]), time: event.timeStamp }
+      if (zoom.scale > 1) takeHold(event.touches)
     }
   }
 
   function onTouchMove(event: TouchEvent) {
-    if (!pinching || !grip) return
-    event.preventDefault()
-    const touches = event.touches
-    if (touches.length >= 2) {
-      const [a, b] = [touches[0], touches[1]]
-      const at = middle(a, b)
-      scale = Math.min(MAX_SCALE, Math.max(1, (grip.scale * distance(a, b)) / grip.distance))
-      shiftX = grip.x + at.x - grip.start.x
-      shiftY = grip.y + at.y - grip.start.y
-    } else if (touches.length === 1) {
-      const at = point(touches[0])
-      shiftX = grip.x + at.x - grip.start.x
-      shiftY = grip.y + at.y - grip.start.y
+    if (tapStart) {
+      if (distance(tapStart.point, point(event.touches[0])) <= TAP_MOVEMENT) return
+      tapStart = lastTap = null
     }
+    if (!grip) return
+    event.preventDefault()
+    dragging = true
+    const at = gesture(event.touches)
+    const factor = grip.distance ? at.distance / grip.distance : 1
+    zoom = boundPhoto(movePhoto(grip.zoom, grip.start, aroundCenter(at.point, grip.center), factor), grip.bounds)
   }
 
   function onTouchEnd(event: TouchEvent) {
-    if (!pinching) return
+    lastTouch = event.timeStamp
     if (event.touches.length > 0) {
-      // One finger lifted: the others keep holding the photo where it is.
+      tapStart = null
       takeHold(event.touches)
       return
     }
-    // No finger left: spring back to full view.
     grip = null
-    pinching = false
-    resetZoom()
+    dragging = false
+
+    const tap = tapStart
+    tapStart = null
+    if (!tap || event.type === 'touchcancel' || event.timeStamp - tap.time > TAP_DURATION) {
+      lastTap = null
+      return
+    }
+    if (lastTap && event.timeStamp - lastTap.time <= DOUBLE_TAP_INTERVAL && distance(lastTap.point, tap.point) <= DOUBLE_TAP_MOVEMENT) {
+      lastTap = null
+      event.preventDefault()
+      toggleZoom(tap.point)
+    } else {
+      lastTap = { point: tap.point, time: event.timeStamp }
+    }
+  }
+
+  function toggleZoom(at: PhotoPoint) {
+    if (zoom.scale > 1) {
+      zoom = FIT_PHOTO
+      return
+    }
+    const view = geometry()
+    if (!view) return
+    const focus = aroundCenter(at, view.center)
+    zoom = boundPhoto(movePhoto(FIT_PHOTO, focus, focus, TAP_SCALE), view.bounds)
+  }
+
+  function onResize() {
+    const view = geometry()
+    if (view) zoom = boundPhoto(zoom, view.bounds)
   }
 
   function onDoubleClick(event: MouseEvent) {
-    // Touch screens zoom by pinching only.
-    if (Date.now() - lastTouch < 600) return
-    if (scale > 1) return resetZoom()
-    originAt({ x: event.clientX, y: event.clientY })
-    lifted = true
-    scale = CLICK_SCALE
+    // Safari can synthesize a double click after our touch handler ran.
+    if (event.timeStamp - lastTouch >= 600) toggleZoom({ x: event.clientX, y: event.clientY })
   }
 
   // Touch listeners that may cancel scrolling must not be passive.
@@ -168,7 +184,7 @@
     const options = { passive: false }
     node.addEventListener('touchstart', onTouchStart, options)
     node.addEventListener('touchmove', onTouchMove, options)
-    node.addEventListener('touchend', onTouchEnd)
+    node.addEventListener('touchend', onTouchEnd, options)
     node.addEventListener('touchcancel', onTouchEnd)
     return {
       destroy() {
@@ -181,7 +197,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onresize={onResize} />
 
 <div role="dialog" aria-modal="true" aria-label={t('dashboard.lead.preview')} class="lightbox">
   <div class="top">
@@ -199,7 +215,6 @@
     <div
       bind:this={frame}
       class="frame"
-      class:lifted
       data-zoomable
       use:zoomable
       onclick={(event) => event.stopPropagation()}
@@ -209,11 +224,10 @@
         {#key photo.url}
           <div
             class="picture"
-            class:pinching
+            class:dragging
             role="img"
             aria-label={label(index)}
-            style:transform-origin="{originX}% {originY}%"
-            style:transform="translate({shiftX}px, {shiftY}px) scale({scale})"
+            style:transform="translate({zoom.x}px, {zoom.y}px) scale({zoom.scale})"
           >
             <img src={photo.thumbUrl} alt="" draggable="false" />
             <img
@@ -296,6 +310,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+    isolation: isolate;
   }
 
   .frame {
@@ -305,7 +321,6 @@
     max-height: 100%;
     aspect-ratio: 3 / 2;
     border-radius: 10px;
-    overflow: hidden;
     background: var(--surface);
     animation: ui-pop-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     /* The photo's own gestures replace the browser's. */
@@ -315,6 +330,8 @@
   .picture {
     position: absolute;
     inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
     transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
@@ -329,7 +346,7 @@
   }
 
   /* Follow the fingers directly while they move. */
-  .picture.pinching {
+  .picture.dragging {
     transition: none;
   }
 
@@ -341,14 +358,9 @@
     opacity: 1;
   }
 
-  /* Zoomed, the photo may grow past its frame and over the controls. */
-  .frame.lifted {
-    overflow: visible;
-    z-index: 5;
-  }
-
   .arrow {
     position: absolute;
+    z-index: 1;
     top: 50%;
     transform: translateY(-50%);
     width: 44px;

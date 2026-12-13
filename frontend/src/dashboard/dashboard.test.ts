@@ -4,6 +4,30 @@ import { reply } from './contact'
 import { createFormatter } from './format'
 import { leadPanelMotion } from './leadPanelMotion'
 import { adjacentPhotoUrls } from './photoNavigation'
+import { boundPhoto, FIT_PHOTO, movePhoto } from './photoZoom'
+
+describe('photo zoom', () => {
+  it('keeps the midpoint on the same spot when adding zoom to an existing pinch', () => {
+    const start = { x: 50, y: -30 }
+    const first = movePhoto(FIT_PHOTO, start, start, 2)
+    const end = { x: 60, y: -10 }
+    expect(first).toEqual({ scale: 2, x: -50, y: 30 })
+    expect(movePhoto(first, start, end, 1.5)).toEqual({ scale: 3, x: -90, y: 80 })
+  })
+
+  it('pans at the current scale and keeps the image inside the view', () => {
+    const zoom = { scale: 2, x: 0, y: 0 }
+    const panned = movePhoto(zoom, { x: 0, y: 0 }, { x: 270, y: -160 }, 1)
+    const view = { imageWidth: 350, imageHeight: 225, viewWidth: 390, viewHeight: 600 }
+    expect(boundPhoto(panned, view)).toEqual({ scale: 2, x: 155, y: 0 })
+  })
+
+  it('fits and recenters after pinching back to 1x and caps zoom at 4x', () => {
+    const at = { x: 25, y: 10 }
+    expect(movePhoto({ scale: 2, x: 30, y: 40 }, at, at, 0.4)).toEqual(FIT_PHOTO)
+    expect(movePhoto(FIT_PHOTO, at, at, 9)).toEqual({ scale: 4, x: -75, y: -30 })
+  })
+})
 
 describe('photo preview preloading', () => {
   const photos = ['front', 'rear', 'cabin', 'dash'].map((url) => ({ url }))
