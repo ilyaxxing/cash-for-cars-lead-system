@@ -34,8 +34,10 @@ for its question and sign-in options.
   never a made-up value. If no such tool is available, ask one question per
   message and number the options so the answer can be a single digit.
 - Run the technical steps yourself. Ask the person for business facts, private
-  sign-in, approval of costs and a phone check. Ask them to change DNS or
-  accept a Railway transfer only when it needs their account access.
+  sign-in, approval of costs and a phone check. Guide personal verification
+  and billing in the provider's page. If a browser or terminal step needs
+  their access, show the exact control or prompt and verify its result.
+  For passwords, use a real private login prompt or a password manager.
 - Use plain words: "server", "address", "password", "settings file". Avoid
   "env vars", "VAPID", "PITR" and the like; if a term can't be avoided, explain
   it the first time.
@@ -52,8 +54,11 @@ for its question and sign-in options.
 
 ## Before you start
 
-From a new chat, check for a writable folder and Git. Set up missing tools as
-described in step 1. If there is no checkout, clone
+From a new local chat, check for a writable folder, network access and Git.
+Use an existing project folder or create one where the chat can write. If
+access is blocked, explain the exact folder or network permission needed.
+Check the assistant's own sign-in before creating infrastructure. Set up
+missing tools as described in step 1. If there is no checkout, clone
 [the public repository](https://github.com/ilyaxxing/cash-for-cars-lead-system)
 yourself into a new folder. Read AGENTS.md for Codex or CLAUDE.md for Claude
 Code, follow [Select the release](#select-the-release), then reread the
@@ -100,12 +105,14 @@ skip questions already answered and prerequisites already verified.
 Offer hosting that fits the client's region,
 payment method and support needs. Railway is the usual managed option. Offer
 a client-owned server where local infrastructure or server control is needed.
-If the selected release includes tools/deploy_amvera.py, offer Amvera as a
-managed alternative with regional PostgreSQL and photo storage. Explain the
-preview status and the current price of both projects, disk, photo storage and backups.
-For Amvera, [follow the Amvera guide](docs/deploy-amvera.md) for accounts,
-access, costs, deployment, DNS, backups and handover. Keep steps 3–4 and 7–9
-of this guide. Skip the Railway account, bucket and transfer instructions.
+If the selected release includes `tools/deploy_amvera.py`, offer Amvera as an
+opt-in preview when the available region, billing and supported pilot fit the
+business. Explain the manual provider steps and the current quote for the app,
+PostgreSQL and disk, photo storage, builds and backups. For Yandex Object
+Storage, check for a separate active billing account in the owner's name.
+Use the [Amvera guide](docs/deploy-amvera.md) for registration, access, tariffs,
+network checks, deployment and DNS. Keep steps 3–4 and 7–9 of this guide.
+Skip the Railway account, bucket and transfer instructions.
 
 Tell the person briefly what they will need:
 
@@ -119,8 +126,9 @@ Tell the person briefly what they will need:
    business's own, on the business's card, which the finished project is
    handed over to (step 10). Hosting is from $5 a month (Railway Hobby includes $5 of usage; anything above is billed, taxes may apply).
    Railway moves a project between accounts only when both have a paid plan.
-   For a [server of the business's own](docs/deploy-vps.md), use its hosting
-   account and SSH access instead. Confirm local hosting requirements
+   For [Amvera](docs/deploy-amvera.md), use the business's Amvera account and
+   its photo storage account. For a [server of the business's own](docs/deploy-vps.md),
+   use its hosting account and SSH access. Confirm local hosting requirements
    before choosing a provider ([Another country](#another-country)).
 4. The business's own domain, owned by the business: a subdomain of its
    website such as `buy.<domain>`, or a new domain the business buys in its
@@ -171,13 +179,15 @@ git fetch origin --tags
 git tag --list 'v*' --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
 ```
 
-If the fetch fails or there is no release, stop. For Codex, check that the
-selected tag includes [the setup-client skill](.agents/skills/setup-client/SKILL.md)
-and `AGENTS.md` before continuing. Use the selected tag in
+Confirm the selected tag appears in the
+[published stable releases](https://github.com/ilyaxxing/cash-for-cars-lead-system/releases).
+If the fetch fails or a stable release cannot be verified, resolve that before
+continuing. Check for the selected agent's instructions and setup skill
+(`AGENTS.md` and `.agents/skills/setup-client/` for Codex, `CLAUDE.md` and
+`.claude/skills/setup-client/` for Claude Code). Use the selected tag in
 `git checkout --detach <tag>` and verify `git rev-parse HEAD` matches
-`git rev-parse <tag>^{commit}`. On a
-resumed installation, keep the existing release and continue from the first
-unfinished step.
+`git rev-parse <tag>^{commit}`. On a resumed installation, keep the existing
+release and continue from the first unfinished step.
 
 Then the Python environment. `--seed` puts pip into it, which installing and
 updating use:
@@ -414,7 +424,11 @@ website. If it does:
 
 ## Step 5. Deploy
 
-**Amvera (preview).** Follow [Prepare together and Deploy](docs/deploy-amvera.md), then return to step 7 on the client domain.
+**Amvera (preview).** Follow the [Amvera guide](docs/deploy-amvera.md) through its
+quoted setup and deployment. Use the business's own HTTPS address, then return
+to [step 7](#step-7-test-it-together). Keep the pilot on synthetic leads until
+[the Amvera checks for real client data](docs/amvera-release-checklist.md#before-accepting-real-customer-leads-on-amvera)
+pass for this installation.
 
 **Client-owned server.** Confirm the server, provider cost and deployment with
 the person. Point the domain at its IP address and follow
@@ -775,9 +789,10 @@ sure, and never present either as a legal answer.
 5. **The domain.** Any domain the business owns works. Some country domains
    ask for documents (look it up); a `.com` never does.
 
-**Where it runs.** Railway, as in the steps above, unless points 2-4 say
-otherwise. Consider the Amvera preview if its region and billing fit the business, or a server of the business's own, in its country, with
-`tools/deploy_vps.py` ([docs/deploy-vps.md](docs/deploy-vps.md)).
+**Where it runs.** Railway, as in the steps above, unless points 2–4 call for
+another option. Consider the Amvera preview if its app, database, photo and
+backup regions and its billing fit the business. A server of the business's
+own can use `tools/deploy_vps.py` ([server guide](docs/deploy-vps.md)).
 
 If the business needs a new server, help it rent one in its own name from a
 provider in its country: Ubuntu 24.04, 2 GB of memory, 20 GB of disk, a

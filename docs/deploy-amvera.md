@@ -1,74 +1,142 @@
 # Amvera installation (preview)
 
-This path is in preview. The app ran on Amvera and recovered a test lead from
-managed PostgreSQL. [Photo recovery and the phone test](amvera-release-checklist.md)
-must pass before stable Amvera support. Offer it when the available
-region, payment method and managed hosting fit the business. Tell the person
-about the preview before asking them to spend money. Use a release containing
-`tools/deploy_amvera.py`. Use the shared business interview in SETUP.md.
+Amvera is an opt-in preview. The Moscow-1 rehearsal confirmed delivery from a
+local checkout through Amvera CLI and private Git, managed PostgreSQL, HTTPS,
+photo recovery with Yandex Object Storage and a lead notification on a locked
+iPhone. [Other checks are still open](amvera-release-checklist.md). Start with a
+synthetic lead and tell the owner about the manual account, database and DNS
+steps before anyone pays. Follow the [shared setup guide](../SETUP.md) for the
+business interview. Choose a published release that contains `tools/deploy_amvera.py`.
+The business owns the accounts and data from day one.
 
 ## Prepare together
 
-1. Agree on the business's region, own HTTPS domain and one installation per
-   business. Check current [app pricing](https://docs.amvera.ru/general/price.html)
-   and [PostgreSQL pricing](https://amvera.ru/managedpostgresql). The rehearsal
-   used an Initial Plus app, one Initial PostgreSQL replica and its 2 GB disk
-   at 490 + 290 + 36 RUB per 30 days. Quote the chosen photo store separately.
-   Check its version storage, requests and traffic, plus Amvera builds,
-   database disk, the domain and any temporary recovery resources.
-   Confirm the actual tariffs in the chosen region and obtain explicit
-   permission before creating either project or pushing code.
-2. First establish whether the owner already has an account. For a new account, guide registration from [Amvera](https://amvera.ru/), verify the
-   account and add funds privately. Check for Git and Amvera CLI. If the CLI
-   is missing, explain the installation, obtain permission and follow the
-   [official platform instructions](https://docs.amvera.ru/general/cli.html).
-   The commands below follow v1.2.3. Have the owner enter credentials in
-   their terminal with `amvera login`. Open the terminal at the password prompt for them; explain that typed characters stay invisible. Verify `amvera whoami` and the region.
-   If commands stop with exit code 2 and no explanation, check the session with `whoami`. Renew an expired login before retrying. A TLS timeout before the password prompt is a connection problem; test connectivity with certificate verification enabled before asking for the password again. For Git use the project HTTPS remote
-   and the OS credential helper. Never embed credentials in its URL.
-3. Run `amvera get --region REGION` first, including on resume. Reuse the
-   two projects already assigned to this client. CLI v1.2.3 can return exit
-   code 2 with "No services found" for an empty region. Other failures need
-   investigation. If `tariff list` fails to decode the response, use the
-   published rates for the estimate and verify the actual quote in the
-   account before submitting a paid action. For a missing app use
-   `amvera create project --region REGION`; choose the agreed tariff, one
-   instance and an empty repository (skip initial code and configuration).
-   For a missing database run `amvera create postgresql --region REGION`.
-   For provisioning, start `amvera` in an interactive terminal and enter the
-   creation commands at its prompt. In v1.2.3 invoking the creation wizard
-   directly can exit after the project name. If the wizard does not show disk
-   size and price, select them in the dashboard. Check the region again.
-   For a rehearsal in Moscow-1, the database wizard initially selected 18 GB.
-   Generate a long, random alphanumeric database password: the dashboard rejects
-   punctuation. Disable Superuser Access unless the client requires it. Use a dedicated database
-   owner and private write endpoint; keep the database password in a password
-   manager. After an interruption check the project list before retrying.
-4. Help the owner add their domain in the app's **Domains** tab with HTTPS.
-   Verify the exact hostname is free. Read the records shown there, including
-   any separate ownership TXT record. Make approved changes where possible
-   and wait for DNS and the certificate. The CLI's
-   `get domains` reads the result. [Domain instructions](https://docs.amvera.ru/applications/configuration/network.html).
-5. Extend the usual private `clients/<id>.env` with `AMVERA_ACCOUNT` (Git
-   account slug), `AMVERA_REGION` (for example `msk1`), `AMVERA_APP` and
-   `AMVERA_DB` (project slugs). Set `PUBLIC_URL` to the client's real HTTPS
-   origin. Check that the HTTPS Git URL in the app's Repository tab matches
-   `https://git.<region>.amvera.ru/<account>/<app>`. Privately fill
-   `DATABASE_URL` with the dedicated user's PostgreSQL URI, percent-encoding
-   special characters in credentials. Use the internal `cnpg-<db>-rw` host
-   in the same account and region. Keep the settings and assets in this
-   client's ignored directory. Leave `CLIENT_IP_HEADER` empty until the
-   provider confirms a header it overwrites; requests may share a rate limit.
-6. Choose and configure [photo recovery](#photo-recovery) before deploying.
-   Run the local preparation command to validate the settings and save keys.
-   Put **AMVERA_CONFIG_KEY** in the app's **Variables → secret** with the same
-   name. Use the private interactive CLI prompt if available. If an owner must
-   enter the value, guide them directly to the secret field. Keep the existing
-   key for updates. Keep passwords and keys out of chat, logs, arguments and Git.
+1. **Check what exists.** Ask whether the business already has an Amvera account,
+   a domain and a suitable photo storage account. Reuse an unused subdomain of
+   its site where possible. If a domain is missing, help compare registration
+   and renewal costs before purchase. Agree on the data region for the app,
+   database, photos and backups. For Yandex Object Storage, a separate
+   [Yandex Cloud account and active billing account](#yandex-object-storage)
+   are needed. Start registrations only for the chosen providers.
+2. **Quote costs, then verify the exact offer.** In Moscow-1 the rehearsal used
+   an Initial Plus app for 490 RUB, one Initial PostgreSQL replica for 290 RUB
+   and its 2 GB disk for 36 RUB per 30 days. The two services and disk totalled
+   816 RUB per 30 days (about 13.60 RUB for 12 hours of runtime), before builds,
+   optional restoration resources, domains and photo storage. This is the
+   rehearsal configuration. Look up [current Amvera prices](https://amvera.ru/pricing)
+   and the photo provider's pricing for the initial estimate. After sign-in,
+   confirm the currency, region, plans, disk size and rates in the account.
+   For a test give the owner a separate spend limit, duration and cleanup plan.
+   Get explicit permission before creating resources, adding funds or starting
+   a billable deployment.
+3. **Establish access.** If the owner has no Amvera account, guide them from
+   [Amvera](https://amvera.ru/) through registration, verification and private
+   billing. Check Git and `amvera --version` locally. If needed, install the CLI
+   using [Amvera's instructions](https://docs.amvera.ru/general/cli.html). The
+   commands below were tested with v1.2.3. Verify `amvera whoami` without
+   showing account details in chat. If sign-in is needed, open a real terminal
+   at `amvera login` for the owner. At `Password:` they type the Amvera password
+   there and press Enter. The characters stay invisible. Treat a TLS error
+   before the prompt as a [connection problem](#when-the-region-or-login-is-unavailable).
+   Keep CLI and Git credentials in the owner's session or OS credential store.
+   Before provisioning, also verify access to the chosen photo provider and
+   confirm its active billing and region. For Yandex, start with step 1 in
+   [Yandex Object Storage](#yandex-object-storage).
+4. **Create or resume the two projects.** Run `amvera get --region REGION`
+   first, including after any interrupted wizard. v1.2.3 may use exit code 2
+   for an empty list. Trust the exact project, region and current state in the
+   regional list and dashboard. A single `describe` response can be stale.
+   Compare the approved quote before confirming either project.
+
+   - **Application.** Open `amvera` in a real terminal, then enter
+     `create project --region REGION` at the `amvera-sh:>` prompt. Confirm
+     the requested project name and the exact highlighted tariff. If you
+     cannot verify the selection, leave the terminal at that prompt for the
+     owner. At `Would you like to add configuration?`, explicitly choose
+     **No**. The project should have one requested replica and an empty Git
+     repository. The release already supplies its Docker configuration.
+     If you accidentally open the environment list, cancel and check the
+     regional project list before retrying. Expect 0 running replicas before
+     the first build. One-shot `amvera create project` can exit after the name.
+   - **PostgreSQL.** Use the dashboard wizard if the CLI does not show both
+     disk size and cost. Select the same region as the app and confirm the
+     compute tariff and disk in GB before moving on. In the rehearsal the
+     dashboard defaulted to Miami-0 and showed 18 GB after selecting Moscow-1.
+     On the configuration page, **Cluster
+     size** is the number of replicas. Use one replica for this configuration,
+     a dedicated database and username, and a long random alphanumeric database
+     password. Disable **Superuser Access**. Keep the password in the client's
+     password manager. Wait for `RUNNING` and 1/1 before deployment. Use the
+     private write endpoint for the app and leave public database access off.
+5. **Connect the business domain.** Open the app's **Domains** tab and choose
+   **HTTPS** and **Own domain**. Read the actual records from the wizard. For a
+   subdomain use the displayed CNAME and the separate ownership TXT record if
+   shown. With Cloudflare set the CNAME to **DNS only** for this setup. Keep
+   changes limited to approved names. Verify both records in public DNS before
+   pressing **Apply**. Read back the domain with
+   `amvera get domains --slug APP --region REGION` and check its certificate.
+   A valid certificate and HTTP 503 can appear before the app is running.
+   [Amvera domain instructions](https://docs.amvera.ru/applications/configuration/network.html).
+6. **Prepare the private settings.** Extend `clients/<id>.env` with
+   `AMVERA_ACCOUNT` (Git account slug), `AMVERA_REGION` (for example `msk1`),
+   `AMVERA_APP` and `AMVERA_DB` (project slugs). Set `PUBLIC_URL` to the
+   business's HTTPS origin. Confirm that the Repository tab shows
+   `https://git.<region>.amvera.ru/<account>/<app>` and run
+   `git -c credential.useHttpPath=true ls-remote REMOTE` using that exact URL.
+   An empty result with exit code 0 is expected for a new project. Git and the Amvera CLI can request separate sign-ins. If Git
+   needs credentials, use its private terminal prompt and an OS credential
+   helper scoped to the repository path. Never put credentials in the URL.
+   A 404 during provisioning can mean the repo is not ready yet. Recheck the
+   region, name and state before trying a password again.
+
+   Set `DATABASE_URL` to the dedicated user's PostgreSQL URI at
+   `cnpg-<db>-rw`, the same account and region. Percent-encode special
+   characters if using an existing password. Keep the file and assets under
+   the checkout's ignored `clients/` directory. Leave `CLIENT_IP_HEADER`
+   empty until the provider confirms a header it writes and overwrites at
+   the trusted proxy. With the default, visitors can share one rate limit.
+7. **Prepare photo storage and the app secret.** Complete
+   [photo storage and recovery](#photo-recovery) for this client, then run:
 
    ```sh
    .venv/bin/python tools/deploy_amvera.py clients/<id>.env --prepare
    ```
+
+   Save `AMVERA_CONFIG_KEY` as a secret on this app in **Variables**. In the
+   interactive `amvera` shell use `env add --slug APP --region REGION` and
+   select secret storage. If you cannot use the private terminal prompt,
+   guide the owner directly to the secret field in the dashboard. Verify the
+   name and secret flag with the value hidden. Keep the original key for
+   updates. Keep passwords, static access keys and private settings out of
+   chat, screenshots, logs, arguments and Git.
+
+## When the region or login is unavailable
+
+- A working dashboard sign-in does not establish that the regional API or
+  private Git is reachable. A TLS timeout, reset or `SSL_ERROR_SYSCALL`
+  before a password prompt needs a connection check first. Check the URL,
+  selected region, network and provider status. An HTTPS response such as
+  HTTP 401 to an unauthenticated API request shows the certificate and
+  connection worked. It does not confirm the tariff or credentials.
+- If a VPN is needed for the assistant, keep it running. Use a permitted
+  direct route limited to the provider, or another approved network or device
+  for the browser step. On macOS an installer can compare an unauthenticated
+  request with `curl --interface` on the active Wi-Fi interface (often `en0`).
+  This diagnostic applies to that request only. In the rehearsal, the CLI,
+  Git and test HTTPS checks used a separate local route while the VPN stayed
+  on. The isolated browser needed its own sign-in. Recheck the CLI, Git and
+  the business's HTTPS address after changing routes. The build and runtime
+  logs can use a separate provider host. Yandex sign-in worked on the owner's
+  phone when the desktop route failed. Keep TLS verification on.
+  If the tools cannot access the provider's window, give the owner the exact
+  step and verify its result once they return.
+- If `whoami` fails after a working TLS connection, renew the CLI login.
+  If the CLI shows a stack trace and `No services found`, verify the region
+  and list before deciding the account is empty. If `tariff list` cannot
+  decode its response or the cabinet shows that tariffs are unavailable,
+  use published rates only for an estimate. Wait for a current quote in the
+  approved region. Use a different region only with the owner's explicit
+  agreement and the data-location check.
 
 ## Deploy and update
 
@@ -85,10 +153,11 @@ a readiness file and prepares the photos directory. Include this first build
 in the estimate. An interrupted invocation can resume from this image.
 After the volume is ready, the installer uploads an encrypted settings and branding file into the app's Data
 storage, and pushes only release build inputs to its private Git master. The
-container verifies the file, opens it with the per-client secret, checks write
-access for photos and runs migrations before serving. Health must report the
-expected release and configuration and current database revision. Photos go
-to the configured store. There is no dependency on GitHub hosting for
+container authenticates the file with the per-client secret and runs
+migrations before serving. It checks local photo-volume write access when
+using Data. The installer checks S3 versioning before delivery. Confirm an
+actual upload after startup. Check `/healthz` for the expected release and
+configuration and the database revision. There is no dependency on GitHub hosting for
 client code or on MCP. The delivery commit exists only in the client's Amvera
 repository. Keep the private settings file and original assets in secure storage.
 
@@ -102,7 +171,9 @@ the build cost. If a bundle was lost, rerun the deployment command with
 `--repair` to upload a fresh one and trigger a new build. If Git rejects a concurrent push, rerun after the other
 installation finishes. A nonempty unrecognized repository is refused: check
 the original account, key and app. Never force-push or delete a live project.
-Keep old encrypted bundles for versions that may still run or be rolled back.
+Monitor Data usage and keep encrypted bundles for active versions and the
+approved rollback window. Review older bundles after checking which versions
+are still in use.
 
 ## Photo recovery
 
@@ -116,6 +187,35 @@ noncurrent versions to match the business's agreed retention period. Keep
 current objects available for the application’s normal lead-retention process.
 Use encryption at rest and block public access. Keep recovery access with the
 client, separately from application credentials.
+
+### Yandex Object Storage
+
+1. Ask whether the business already has Yandex Cloud. If not, guide the owner
+   through [registration and billing](https://yandex.cloud/en/docs/getting-started/)
+   in their name. They complete personal sign-in, verification, any card
+   binding or top-up, and accept charges in the provider's page. Verify the
+   cloud is connected to its active billing account. Treat grant eligibility
+   as account-specific. Quote [storage, requests and traffic](https://yandex.cloud/en/docs/storage/pricing)
+   for the expected usage and region.
+2. In [Object Storage](https://yandex.cloud/en/docs/storage/operations/buckets/create),
+   create a dedicated **Standard** bucket in the approved region. Keep reading
+   objects, listing objects and viewing settings private. Enable [versioning](https://yandex.cloud/en/docs/storage/operations/buckets/versioning)
+   before the first upload. Verify encryption and the approved [expiry rules](https://yandex.cloud/en/docs/storage/operations/buckets/lifecycles)
+   for old versions. Keep the current files available for normal retention.
+3. Use a dedicated service account and a static key for the app. Scope its
+   policy to this bucket, with `GetBucketVersioning` on the bucket and
+   `GetObject`, `PutObject` and `DeleteObject` on its photo keys. Verify these
+   permissions with the real provider before handover. Keep version recovery,
+   permanent version deletion, and changes to versioning or lifecycle with
+   the owner's separate recovery identity. A broad `storage.editor` role was
+   used on the disposable test bucket. It exceeds the app's intended access.
+   [Yandex policy actions](https://yandex.cloud/en/docs/storage/s3/api-ref/policy/actions).
+4. Enter the key only in the private settings file. For the Russia region
+   the Yandex endpoint is `https://storage.yandexcloud.net` and the S3 region
+   is `ru-central1`. Use the bucket name on its own. If the owner has to copy
+   the generated secret, take them to the exact private field or local file.
+
+### Configure and verify recovery
 
 Set `STORAGE_BACKEND=s3` and fill `S3_ENDPOINT_URL`, `S3_REGION`, `S3_BUCKET`,
 `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` in the private file. The deployer
@@ -187,8 +287,9 @@ using an interactive session needs monitoring and renewal.
 
 ## Verify and hand over
 
-- Review the client privacy policy with the owner: photos in Data backups survive
-  deletion until backup rotation. Record the actual retention windows.
+- Review the privacy policy with the owner. Previous S3 versions and Data
+  backups may retain deleted photos. Record the actual retention windows and
+  check lifecycle settings on a disposable test object before accepting real data.
 - Check the database Backups tab
   for the enabled schedule and the first completed backup (it can appear the
   next day). A successful scheduling command alone does not prove recoverability.
@@ -198,10 +299,16 @@ using an interactive session needs monitoring and renewal.
   Keep the private settings file, original assets and restoration credentials
   under separate client-owned access. Handle temporary charges and copies of
   personal data with the owner.
-- Follow SETUP steps 7–9 on the custom domain. Check form, test lead, upload,
-  dashboard, owner password change and the [phone test](../SETUP.md#step-8-the-owners-phone). In a test
-  instance verify that a photo survives an approved restart and update. Verify
-  the proxy supplies a trustworthy client address before accepting public traffic.
+- Follow SETUP steps 7–9 on the custom domain. Check the form, a synthetic
+  lead, both photo sizes, dashboard, owner password change and the
+  [phone test](../SETUP.md#step-8-the-owners-phone). Confirm a locked-screen
+  alert opens that lead and omits the seller's name and phone. Provider
+  acceptance alone does not establish display on the phone.
+- Keep an unvalidated Amvera pilot on synthetic data. Before sending public
+  traffic, verify that the trusted proxy reliably identifies visitors for
+  rate limiting, that the app's storage credential cannot purge the recovery
+  versions, and that the owner's restore procedure works. A shared proxy
+  address can cause unrelated sellers or the owner to share a limit.
 - The business owns both projects and the domain from day one. If support is
   agreed, grant the installer only the necessary access to both projects.
   Record verified backup dates, restoration procedure and remaining checks

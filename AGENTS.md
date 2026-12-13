@@ -7,8 +7,9 @@ and you cloned the repository during this conversation.
 
 With only the setup prompt, start from SETUP.md's public repository URL and
 select the latest stable release. Before sending the person to sign in or pay,
-follow the shared account and domain checks. Offer only hosting paths in the
-selected release. For Amvera follow the preview workflow, including the photo
-recovery and phone checks.
+check the session's local access and follow the shared account and domain
+checks. Offer only hosting paths in the selected release. For Amvera, follow
+the [preview guide](docs/deploy-amvera.md) for both providers' accounts, the
+verified tariff and region, fallback steps, photo recovery and the phone test.
 
 For changes to the product, read the shared project rules in [CLAUDE.md](CLAUDE.md).

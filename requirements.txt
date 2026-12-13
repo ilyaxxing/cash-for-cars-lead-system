@@ -8,6 +8,8 @@ boto3==1.43.115
 cryptography==50.0.2
 fastapi==0.149.0
 markdown-it-py==4.2.0
+# FastAPI dependency with the fix for GHSA-mf5v-w3w3-f6cg.
+opentelemetry-api==1.45.2
 phonenumberslite==9.0.41
 pillow==13.0.0
 pydantic-settings==2.16.0

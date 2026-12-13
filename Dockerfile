@@ -17,7 +17,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /srv
 
 COPY requirements.txt ./
-RUN pip install -r requirements.txt
+# The package installer is only needed during the build.
+RUN python -m pip install -r requirements.txt \
+    && python -m pip uninstall --yes pip
 
 COPY alembic.ini ./
 COPY app/ app/

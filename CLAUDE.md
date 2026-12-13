@@ -2,7 +2,10 @@
 
 > For changing the code. For a setup request, including the README prompt in a
 > new chat, follow [SETUP.md](SETUP.md) (also `/setup-client`). Start with the
-> public repository, stable release and shared account and domain checks.
+> public repository, a verified stable release and the shared account and
+> domain checks. For Amvera, follow the [preview guide](docs/deploy-amvera.md)
+> for both providers' accounts, the verified tariff and region, fallback
+> steps, photo recovery and the phone test.
 
 Lead intake for "we buy cars" dealers, installed one business at a time.
 Business-card-size cards with a QR code, left under the windshield wipers of

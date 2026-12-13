@@ -1,0 +1,31 @@
+# Changelog
+
+## v1.1.0
+
+### Added
+
+- Amvera as an opt-in deployment preview alongside Railway and a client-owned
+  server. Deploy from a local checkout through Amvera CLI and private Amvera
+  Git, with a client-owned HTTPS domain, managed PostgreSQL and a versioned
+  photo bucket.
+- Guided accounts, billing, DNS, resume and recovery steps for Codex and Claude
+  Code. The Moscow-1 rehearsal confirmed photo restoration with Yandex Object
+  Storage and locked-screen Web Push on iPhone.
+
+### Fixed
+
+- Redirect `/app` into the dashboard service worker's scope while preserving
+  the query string. Bound service-worker readiness during notification setup
+  and make the dashboard send its test notification to the current device.
+- Require a business-owned domain for printable QR links on Amvera, as on
+  Railway.
+- Pin the fixed OpenTelemetry API dependency used by FastAPI (GHSA-mf5v-w3w3-f6cg).
+- Remove the Python package installer from the running Docker image after dependencies are installed.
+
+### Preview limits
+
+- First-time installation in both agents, Android delivery, and combined
+  database and separate photo-bucket recovery still need end-to-end checks.
+  Use synthetic leads until the
+  [Amvera checks for real client data](docs/amvera-release-checklist.md#before-accepting-real-customer-leads-on-amvera)
+  pass for the installation.

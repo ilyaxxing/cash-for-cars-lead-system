@@ -25,13 +25,16 @@ missing detail or confirmation.
   client settings and assets under the release's Git-ignored paths.
 - Before creating infrastructure or incurring a charge, name the resources,
   account and expected cost and wait for explicit agreement. Confirming the
-  settings alone does not authorize deployment. For a rehearsal, prepare
-  locally and stop before provisioning or running a deploy script.
+  settings alone does not authorize deployment.
 
 For every hosting option, use [Accounts, tools and domain](../../../SETUP.md#accounts-tools-and-domain).
 Check what exists before starting login, installing tools or buying a service.
 Help a first-time user register and obtain a domain when needed.
 
-For Amvera, use the [provider guide](../../../docs/deploy-amvera.md). Explain
-the preview, verify photo recovery and use the shared phone test. Ask the
-owner to enter credentials or approve a charge only when that step is needed.
+For Amvera, use the [provider guide](../../../docs/deploy-amvera.md). Explain the
+preview and the manual steps before spending. Check the Amvera and photo storage
+accounts separately. Verify the actual region, tariffs and disk before creation.
+Use the guide's fallback if the terminal or regional dashboard fails. Verify
+photo recovery and follow the shared phone test. Keep credentials private. A
+rehearsal may use cloud resources only after explicit approval of its cost and
+cleanup.

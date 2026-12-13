@@ -87,13 +87,16 @@ Send the same request in either:
 
 ```text
 Set up Cash-for-Cars Lead System for my client.
-https://github.com/ilyaxxing/cash-for-cars-lead-system
 ```
 
 The assistant downloads the latest stable release, checks what the business
-already has, and offers the hosting options in that release.
-[Amvera](docs/deploy-amvera.md) remains a preview while photo recovery and
-notifications on a phone are verified.
+already has, and offers the hosting options in that release. If it asks for
+the project link, share [this repository](https://github.com/ilyaxxing/cash-for-cars-lead-system).
+[Amvera](docs/deploy-amvera.md) is a guided preview. The Moscow-1 test covered
+photo recovery and iPhone notifications. Account setup and some provider steps
+may still need your help. Use synthetic leads until the
+[Amvera checks for real client data](docs/amvera-release-checklist.md#before-accepting-real-customer-leads-on-amvera)
+pass.
 
 The assistant asks about the business, sets up the system and guides you
 through a test on the owner's phone. You sign in and approve the hosting
