@@ -28,7 +28,7 @@
       if (dash.lightbox !== null) dash.lightbox = null
       else if (dash.confirm) dash.confirm = null
       else if (dash.logoutOpen) dash.logoutOpen = false
-      else if (dash.openId !== null) dash.close()
+      else if (dash.openId !== null || dash.pendingLeadId !== null) dash.close()
       return
     }
     const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')
@@ -77,7 +77,7 @@
     </header>
   {/if}
 
-  <main bind:this={main}>
+  <main bind:this={main} aria-busy={dash.pendingLeadId !== null && dash.openId === null}>
     {#if dash.screen === 'leads'}
       <LeadsPage />
     {:else if dash.screen === 'stats'}

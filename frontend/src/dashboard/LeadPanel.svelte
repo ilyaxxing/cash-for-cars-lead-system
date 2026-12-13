@@ -113,7 +113,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="backdrop" aria-hidden="true" onclick={() => dash.close()} transition:backdropTransition={dash.desk}></div>
   <div class="panel" class:desktop={dash.desk} role="dialog" aria-modal="true" aria-label={car?.title ?? ''} transition:panelTransition={{ layer: 'frame', desktop: dash.desk }}>
-    <div class="bar" style:padding={dash.desk ? '0 16px 0 12px' : '0 12px 0 6px'}>
+    <div class="bar" aria-busy={dash.pendingLeadId !== null} style:padding={dash.desk ? '0 16px 0 12px' : '0 12px 0 6px'}>
       <button class="icon-button" aria-label={t('dashboard.lead.close')} onclick={() => dash.close()}>
         {#if dash.desk}
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="#F4F3EE" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -178,8 +178,12 @@
               {#if lead.photos.length}<span class="hint">{t('dashboard.lead.enlarge_hint')}</span>{/if}
             </div>
             {#if lead.photos.length}
+              {@const cover = lead.photos[0]}
               <button class="main-photo" aria-label={t('dashboard.lead.enlarge_aria', { n: 1, label: photoLabel(0) })} onclick={() => (dash.lightbox = 0)}>
-                <img src={lead.photos[0].url} alt={`${car.title}, ${present.lower(photoLabel(0))}`} />
+                {#key cover.url}
+                  <img src={cover.thumbUrl} alt={`${car.title}, ${present.lower(photoLabel(0))}`} />
+                  <img class="original" src={cover.url} alt="" onload={(event) => event.currentTarget.classList.add('loaded')} />
+                {/key}
                 <span class="tag">{t('dashboard.lead.photo_tag', { n: pad2(1), label: photoLabel(0) })}</span>
               </button>
               {#if lead.photos.length > 1}
@@ -685,6 +689,14 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  .main-photo .original {
+    opacity: 0;
+  }
+
+  .main-photo .original:global(.loaded) {
+    opacity: 1;
   }
 
   .tag {

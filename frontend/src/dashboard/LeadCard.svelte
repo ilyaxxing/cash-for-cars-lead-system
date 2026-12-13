@@ -13,12 +13,15 @@
 
   const car = $derived(summarize(dash.present, lead))
   const rejected = $derived(lead.status === 'rejected')
+  const opening = $derived(dash.pendingLeadId === lead.id)
 </script>
 
 <button
   class="card status-{lead.status}"
   class:new={lead.status === 'new'}
   class:rejected
+  class:opening
+  aria-busy={opening}
   aria-label={t('dashboard.leads.card_aria', { car: car.title, year: String(lead.answers.year ?? ''), status: dash.statusLabel(lead.status) })}
   onclick={() => dash.open(lead.id)}
 >
@@ -87,6 +90,11 @@
 
   .card:hover {
     border-color: var(--line-hover);
+  }
+
+  .card.opening {
+    border-color: var(--accent);
+    cursor: progress;
   }
 
   .card:active {

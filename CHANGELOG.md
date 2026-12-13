@@ -18,6 +18,7 @@
   the query string. Bound service-worker readiness during notification setup
   and make the dashboard send its test notification to the current device.
 - Keep the mobile lead panel stationary and opaque while its contents fade in and out.
+- Keep the current screen visible until a lead is ready to open, then show its cached cover thumbnail while the original loads.
 - Preserve the lead's scroll position while closing. Show the selected photo's thumbnail immediately and preload neighboring originals in the photo viewer.
 - Keep photos zoomed after a pinch. Drag a zoomed photo with one finger and double-tap to zoom in or return to full view. Fit photos against a black viewer background and let them follow the gesture smoothly near the edges.
 - Require a business-owned domain for printable QR links on Amvera, as on
