@@ -17,7 +17,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /srv
 
 COPY requirements.txt ./
-RUN pip install -r requirements.txt
+# The package installer is only needed during the build.
+RUN python -m pip install -r requirements.txt \
+    && python -m pip uninstall --yes pip
 
 COPY alembic.ini ./
 COPY app/ app/
@@ -47,4 +49,4 @@ EXPOSE 8000
 # they read CLIENT_IP_HEADER, X-Real-IP on Railway. No access log: it would
 # write every visitor's address, which the privacy policy says is never stored;
 # the app logs its own events with ids only.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:create_app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*' --no-access-log"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:create_app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-*}\" --no-access-log"]

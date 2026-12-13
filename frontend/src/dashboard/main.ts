@@ -6,6 +6,7 @@ import { loadConfig } from '../shared/config'
 import { preventPageZoom } from '../shared/noZoom'
 import { prepareRegion } from '../shared/region'
 import App from './App.svelte'
+import { registerWorker } from './push'
 
 const config = await loadConfig()
 await prepareRegion(config.preset)
@@ -15,7 +16,7 @@ preventPageZoom()
 // The service worker keeps the installed app opening offline and, from the
 // push notifications stage on, receives the notifications.
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(() => {
-    // Not fatal: the dashboard works without it, only offline start is lost.
+  registerWorker().catch(() => {
+    // The dashboard still works online. Push setup can retry registration.
   })
 }

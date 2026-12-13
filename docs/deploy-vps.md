@@ -12,6 +12,13 @@ Railway ([Deploy and run an instance](deploy.md)).
 
 ## Before you start
 
+Ask whether the client already has a hosting account and a suitable server.
+For a new server, compare providers in the chosen country, show a specific
+plan and its recurring price, and provide the selected provider's official
+signup link. Guide the owner through registration and payment after approval.
+Reuse a suitable dedicated server after verifying access and available disk.
+Follow the shared [domain and account steps](../SETUP.md#accounts-tools-and-domain).
+
 - **A server in the client's name**: Ubuntu 24.04, 2 GB of memory (the build
   needs it), 20 GB of disk and a public IPv4 address, at a provider in the
   client's country. Any provider works.

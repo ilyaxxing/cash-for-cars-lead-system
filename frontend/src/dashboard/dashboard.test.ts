@@ -2,6 +2,130 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatPhone, prepareRegion } from '../shared/region'
 import { reply } from './contact'
 import { createFormatter } from './format'
+import { leadPanelMotion } from './leadPanelMotion'
+import { fontsReadyBeforeDeadline } from './launch'
+import { adjacentPhotoUrls } from './photoNavigation'
+import { boundPhoto, FIT_PHOTO, movePhoto } from './photoZoom'
+
+describe('dashboard launch fonts', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('reveals the dashboard as soon as its fonts are ready', async () => {
+    vi.useFakeTimers()
+    expect(await fontsReadyBeforeDeadline(Promise.resolve())).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('falls back after the deadline if a font stays unavailable', async () => {
+    vi.useFakeTimers()
+    const ready = fontsReadyBeforeDeadline(new Promise(() => {}), 2500)
+    await vi.advanceTimersByTimeAsync(2500)
+    await expect(ready).resolves.toBe(false)
+  })
+})
+
+describe('photo zoom', () => {
+  it('keeps the midpoint on the same spot when adding zoom to an existing pinch', () => {
+    const start = { x: 50, y: -30 }
+    const first = movePhoto(FIT_PHOTO, start, start, 2)
+    const end = { x: 60, y: -10 }
+    expect(first).toEqual({ scale: 2, x: -50, y: 30 })
+    expect(movePhoto(first, start, end, 1.5)).toEqual({ scale: 3, x: -90, y: 80 })
+  })
+
+  it('pans at the current scale and keeps the image inside the view', () => {
+    const zoom = { scale: 2, x: 0, y: 0 }
+    const panned = movePhoto(zoom, { x: 0, y: 0 }, { x: 270, y: -160 }, 1)
+    const view = { imageWidth: 350, imageHeight: 225, viewWidth: 390, viewHeight: 600 }
+    expect(boundPhoto(panned, view)).toEqual({ scale: 2, x: 155, y: 0 })
+  })
+
+  it('allows limited edge movement while fingers are down and only adjusts position on release', () => {
+    const zoom = { scale: 2, x: 180, y: -50 }
+    const view = { imageWidth: 350, imageHeight: 225, viewWidth: 400, viewHeight: 600 }
+    const held = boundPhoto(zoom, view, 0.3)
+    expect(held).toEqual({ scale: 2, x: 159, y: -15 })
+    expect(boundPhoto(held, view, 1 / 0.3)).toEqual(zoom)
+    expect(boundPhoto(zoom, view)).toEqual({ scale: 2, x: 150, y: 0 })
+  })
+
+  it('fits and recenters after pinching back to 1x and caps zoom at 4x', () => {
+    const at = { x: 25, y: 10 }
+    expect(movePhoto({ scale: 2, x: 30, y: 40 }, at, at, 0.4)).toEqual(FIT_PHOTO)
+    expect(movePhoto(FIT_PHOTO, at, at, 9)).toEqual({ scale: 4, x: -75, y: -30 })
+  })
+})
+
+describe('photo preview preloading', () => {
+  const photos = ['front', 'rear', 'cabin', 'dash'].map((url) => ({ url }))
+
+  it('preloads the previous and next photo, including across the wraparound', () => {
+    expect(adjacentPhotoUrls(photos, 0)).toEqual(['dash', 'rear'])
+    expect(adjacentPhotoUrls(photos, 3)).toEqual(['cabin', 'front'])
+  })
+
+  it('prefetches a single neighbor only once and skips absent photos', () => {
+    expect(adjacentPhotoUrls(photos.slice(0, 2), 0)).toEqual(['rear'])
+    expect(adjacentPhotoUrls(photos.slice(0, 1), 0)).toEqual([])
+    expect(adjacentPhotoUrls(photos, 4)).toEqual([])
+  })
+})
+
+describe('lead panel motion', () => {
+  it('keeps the phone frame fixed and opaque while fading only the body', () => {
+    expect(leadPanelMotion('frame', false, false)).toEqual({ duration: 0 })
+    const motion = leadPanelMotion('body', false, false)
+    expect(motion.duration).toBeGreaterThan(0)
+    expect(motion.css?.(0, 1)).toBe('opacity: 0.55')
+    expect(motion.css?.(1, 0)).toBe('opacity: 1')
+  })
+
+  it('keeps the desktop slide and honors reduced motion at both widths', () => {
+    const motion = leadPanelMotion('frame', true, false)
+    expect(motion.css?.(0.5, 0.5)).toBe('transform: translateX(14px); opacity: 0.5')
+    expect(leadPanelMotion('body', true, false).duration).toBe(0)
+    expect(leadPanelMotion('body', false, true).duration).toBe(0)
+    expect(leadPanelMotion('frame', true, true).duration).toBe(0)
+  })
+})
+
+describe('notification setup', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  function mockWorker(ready: Promise<unknown>) {
+    const register = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('navigator', { userAgent: 'test browser', serviceWorker: { register, ready } })
+    vi.stubGlobal('window', { isSecureContext: true, PushManager: class {} })
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    return register
+  }
+
+  it('fails within ten seconds instead of waiting indefinitely for a worker', async () => {
+    vi.useFakeTimers()
+    mockWorker(new Promise(() => {}))
+    const { currentSubscription } = await import('./push')
+    const result = expect(currentSubscription()).rejects.toThrow('did not become ready')
+    await vi.advanceTimersByTimeAsync(10_000)
+    await result
+  })
+
+  it('retries registration after a failure and reads the current device', async () => {
+    const subscription = { endpoint: 'https://push.invalid/current-device' }
+    const register = mockWorker(Promise.resolve({
+      pushManager: { getSubscription: async () => subscription },
+    }))
+    register.mockRejectedValueOnce(new Error('worker could not load'))
+    const { currentSubscription } = await import('./push')
+    await expect(currentSubscription()).rejects.toThrow('worker could not load')
+    await expect(currentSubscription()).resolves.toEqual(subscription)
+    expect(register).toHaveBeenLastCalledWith('/app/sw.js', { scope: '/app/' })
+    expect(register).toHaveBeenCalledTimes(2)
+  })
+})
 
 const fmt = createFormatter('en-US', 'America/New_York', {
   today: (time) => `Today, ${time}`,

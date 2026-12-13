@@ -1,14 +1,7 @@
 /* Animations and shared pieces of the owner dashboard, as in the design. */
 
-@keyframes ui-panel {
-  from {
-    opacity: 0;
-    transform: translateX(28px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+:root {
+  --dashboard-bottom-padding: max(6px, env(safe-area-inset-bottom, 0px));
 }
 
 @keyframes ui-pop-in {
@@ -35,6 +28,8 @@
 
 html,
 body {
+  overflow: hidden;
+  color-scheme: dark;
   overscroll-behavior: none;
 }
 

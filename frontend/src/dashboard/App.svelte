@@ -1,11 +1,12 @@
 <script lang="ts">
   // Gate: sign-in, an own password in place of the one handed over, the
   // one-time setup, then the dashboard itself.
-  import { onMount, setContext } from 'svelte'
+  import { onMount, setContext, tick } from 'svelte'
   import type { AppConfig } from '../shared/config'
   import Login from './Login.svelte'
   import Onboarding from './Onboarding.svelte'
   import Shell from './Shell.svelte'
+  import { preloadDashboardFonts, revealDashboard } from './launch'
   import { DashboardState } from './state.svelte'
 
   let { config }: { config: AppConfig } = $props()
@@ -14,7 +15,11 @@
   setContext('dashboard', dash)
 
   onMount(() => {
-    void dash.start()
+    const fonts = preloadDashboardFonts(config)
+    void dash.start().then(async () => {
+      await tick()
+      await revealDashboard(fonts)
+    })
   })
 </script>
 

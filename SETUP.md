@@ -25,17 +25,19 @@ for its question and sign-in options.
   to four questions of one topic in one call, which the person answers one
   after another. Never write a list of questions in a message. A sentence of
   context before the form is fine.
-- Every question gets buttons. For a choice (yes or no, keep or change, a
+- For a name, email or domain, use a free-text field when available.
+- Give choices buttons. For a choice (yes or no, keep or change, a
   country, a time zone) the options are the answers, your recommendation
   first. For a typed answer (a name, a phone number, an email) the person
   types it into the tool's own answer field; next to it offer only real
   shortcuts, such as "Ask the client first" or "Same as the owner's phone",
   never a made-up value. If no such tool is available, ask one question per
   message and number the options so the answer can be a single digit.
-- Run every command yourself. Ask the person only for what only they can do:
-  facts about the business, signing in to Railway in the browser, payment,
-  testing on a phone, DNS settings at a domain registrar, handing the project
-  over in the Railway dashboard.
+- Run the technical steps yourself. Ask the person for business facts, private
+  sign-in, approval of costs and a phone check. Guide personal verification
+  and billing in the provider's page. If a browser or terminal step needs
+  their access, show the exact control or prompt and verify its result.
+  For passwords, use a real private login prompt or a password manager.
 - Use plain words: "server", "address", "password", "settings file". Avoid
   "env vars", "VAPID", "PITR" and the like; if a term can't be avoided, explain
   it the first time.
@@ -52,6 +54,17 @@ for its question and sign-in options.
 
 ## Before you start
 
+From a new local chat, check for a writable folder, network access and Git.
+Use an existing project folder or create one where the chat can write. If
+access is blocked, explain the exact folder or network permission needed.
+Check the assistant's own sign-in before creating infrastructure. Set up
+missing tools as described in step 1. If there is no checkout, clone
+[the public repository](https://github.com/ilyaxxing/cash-for-cars-lead-system)
+yourself into a new folder. Read AGENTS.md for Codex or CLAUDE.md for Claude
+Code, follow [Select the release](#select-the-release), then reread the
+instructions from that release. Preserve existing checkouts and use a stable
+release for client installations.
+
 First ask where the business is, with buttons: "United States, English"
 first, then the countries in [countries/](countries/) that fit, and the
 person can type another. The steps below are written for the US. For any other country, read
@@ -60,6 +73,46 @@ step 1 (it can change where the system runs, and it says what the system
 cannot do there), and follow its notes as you go: the system adapts to
 the language, the form, the privacy law, the card and, where needed, the
 server, without changing its code.
+
+Collect the business name, city, language and how sellers should contact it
+(step 3) before choosing infrastructure. Carry answers forward on resume.
+
+### Accounts, tools and domain
+
+Ask what the business already owns: a domain or website, hosting account
+and, for the server option, a suitable server. Check installed tools yourself.
+An unsigned CLI only tells you about this computer. If account ownership is
+unknown, ask whether the person has an account before opening a terminal or
+browser for login. If missing, give the official signup link for the chosen
+provider, explain whose account to create, and guide the person through signup,
+private verification and billing. If already signed in, verify the intended
+account and region. Request interactive login only when needed.
+
+If the business has a website, suggest an unused subdomain and check its
+public DNS yourself. Preserve the existing site's records. If it has no
+domain, help choose an available name and registrar, show registration and
+renewal prices, and get approval before purchase. Guide checkout in the
+business owner's name. After hosting is ready, supply the exact DNS records,
+make authorized changes where possible and verify DNS and HTTPS yourself.
+
+Show the cost of creating, testing and continuing to run each proposed
+resource, including storage, backups and any temporary restore copy. Agree
+on the duration and cleanup before spending. Install the tools for the
+chosen path, guide any personal authorization, then run the deployment,
+connect DNS and test the app. Use the numbered steps below as references;
+skip questions already answered and prerequisites already verified.
+
+Offer hosting that fits the client's region,
+payment method and support needs. Railway is the usual managed option. Offer
+a client-owned server where local infrastructure or server control is needed.
+If the selected release includes `tools/deploy_amvera.py`, offer Amvera as an
+opt-in preview when the available region, billing and supported pilot fit the
+business. Explain the manual provider steps and the current quote for the app,
+PostgreSQL and disk, photo storage, builds and backups. For Yandex Object
+Storage, check for a separate active billing account in the owner's name.
+Use the [Amvera guide](docs/deploy-amvera.md) for registration, access, tariffs,
+network checks, deployment and DNS. Keep steps 3–4 and 7–9 of this guide.
+Skip the Railway account, bucket and transfer instructions.
 
 Tell the person briefly what they will need:
 
@@ -73,8 +126,9 @@ Tell the person briefly what they will need:
    business's own, on the business's card, which the finished project is
    handed over to (step 10). Hosting is from $5 a month (Railway Hobby includes $5 of usage; anything above is billed, taxes may apply).
    Railway moves a project between accounts only when both have a paid plan.
-   For a [server of the business's own](docs/deploy-vps.md), use its hosting
-   account and SSH access instead. Confirm local hosting requirements
+   For [Amvera](docs/deploy-amvera.md), use the business's Amvera account and
+   its photo storage account. For a [server of the business's own](docs/deploy-vps.md),
+   use its hosting account and SSH access. Confirm local hosting requirements
    before choosing a provider ([Another country](#another-country)).
 4. The business's own domain, owned by the business: a subdomain of its
    website such as `buy.<domain>`, or a new domain the business buys in its
@@ -125,13 +179,15 @@ git fetch origin --tags
 git tag --list 'v*' --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
 ```
 
-If the fetch fails or there is no release, stop. For Codex, check that the
-selected tag includes [the setup-client skill](.agents/skills/setup-client/SKILL.md)
-and `AGENTS.md` before continuing. Use the selected tag in
+Confirm the selected tag appears in the
+[published stable releases](https://github.com/ilyaxxing/cash-for-cars-lead-system/releases).
+If the fetch fails or a stable release cannot be verified, resolve that before
+continuing. Check for the selected agent's instructions and setup skill
+(`AGENTS.md` and `.agents/skills/setup-client/` for Codex, `CLAUDE.md` and
+`.claude/skills/setup-client/` for Claude Code). Use the selected tag in
 `git checkout --detach <tag>` and verify `git rev-parse HEAD` matches
-`git rev-parse <tag>^{commit}`. On a
-resumed installation, keep the existing release and continue from the first
-unfinished step.
+`git rev-parse <tag>^{commit}`. On a resumed installation, keep the existing
+release and continue from the first unfinished step.
 
 Then the Python environment. `--seed` puts pip into it, which installing and
 updating use:
@@ -141,14 +197,16 @@ uv venv --python 3.12 --seed .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Railway builds the app remotely. For a client-owned server, the VPS deploy script sets up Docker on that server.
+Railway and Amvera build the app remotely. For a client-owned server, the
+VPS deploy script sets up Docker on that server.
 
 ## Step 2. Railway accounts
 
 On a server of the business's own instead of Railway: the server and SSH
 access, as in [Another country](#another-country), replace this step.
 
-**The person's own account**, where the instance is built:
+**The person's own account**, where the instance is built: first ask whether
+they already have a Railway account unless the current session confirms it.
 
 - No account yet: send the person to https://railway.com to sign up, then to
   add a payment method (Hobby plan) in the account's billing settings. Wait
@@ -366,6 +424,12 @@ website. If it does:
 
 ## Step 5. Deploy
 
+**Amvera (preview).** Follow the [Amvera guide](docs/deploy-amvera.md) through its
+quoted setup and deployment. Use the business's own HTTPS address, then return
+to [step 7](#step-7-test-it-together). Keep the pilot on synthetic leads until
+[the Amvera checks for real client data](docs/amvera-release-checklist.md#before-accepting-real-customer-leads-on-amvera)
+pass for this installation.
+
 **Client-owned server.** Confirm the server, provider cost and deployment with
 the person. Point the domain at its IP address and follow
 [the server deployment guide](docs/deploy-vps.md) to deploy and check backups.
@@ -466,14 +530,15 @@ the business owner, filled in with that address, in the owner's language
 
 > Your new lead system is ready. To get a notification for every car seller:
 >
-> 1. Open <dashboard address> in Safari on iPhone or Chrome on Android.
-> 2. On iPhone, tap **Share → Add to Home Screen → Add**. On Android,
->    choose **Install app** in Chrome.
+> 1. Open `https://<business-domain>/app/` in Safari on iPhone or Chrome on Android.
+> 2. On iPhone with iOS 16.4 or newer, tap **Share → Add to Home Screen**,
+>    enable **Open as Web App** if offered and tap **Add**. On Android, choose
+>    **Install app** or **Add to Home screen** in Chrome.
 > 3. Open the app from your home screen. Sign in with the initial password
 >    shared with you separately.
 > 4. Choose your own password. This replaces the initial one.
-> 5. Tap **Turn on notifications** and allow them, then **Send test
->    notification**.
+> 5. Tap **Turn on notifications** and allow them. In **Settings →
+>    Notifications**, tap **Send test notification** if you missed the first one.
 > 6. Test leads are marked **Test** and don't count in your statistics; you
 >    can mark them **Rejected**.
 >
@@ -481,11 +546,19 @@ the business owner, filled in with that address, in the owner's language
 > or newer. Make sure Focus or Do Not Disturb isn't hiding them.
 
 Ask the owner to complete the first sign-in promptly and keep their new
-password private. Then ask the person to
-send another test lead through the same test link and confirm the owner got
-the notification. If it
-didn't arrive, see [Troubleshooting](#troubleshooting). From now on nobody
-but the owner knows the password, and updates don't need it.
+password private. Ask them to put the app in the background and lock the phone.
+On a different device, submit a fresh fictional lead through the test link.
+Have the owner check the lock screen or notification center and tap the lead
+notification. Pass this check only when they see it, it opens the right lead,
+and the banner contains no seller name or phone. Record the OS, browser and
+whether both the settings test and the new lead arrived. A successful send in
+the dashboard only means the push service accepted the message.
+
+If delivery fails, check whether signing in and loading the lead still work.
+Check the site's permission, the OS notification settings, Focus or Do Not
+Disturb, and on Android battery saver and Google services. Reopen from the
+home-screen icon, turn notifications off and on in the dashboard and retry on
+the same device. Keep the phone check pending when the owner cannot confirm it.
 
 ## Step 9. Business card and QR codes
 
@@ -583,6 +656,8 @@ its "Sell your car" button (`--source website`), for whoever edits the site.
 
 ## Step 10. Hand over
 
+For Amvera use the [verification and handover checklist](docs/deploy-amvera.md#verify-and-hand-over) and the owner summary below.
+
 On a server of the business's own there is nothing to transfer: the business
 owns the server and the domain, and the person's SSH key is the way in. With
 a support plan it stays; without one, the business removes it in the
@@ -624,7 +699,7 @@ the owner's language (English in the US):
 
 And remind the person:
 - Updates: follow [Select the release](#select-the-release) to check out the newest stable tag, then the same deploy command, while
-  they have Editor access on Railway or SSH access to the client's server.
+  they have the necessary Amvera, Railway or server access.
   With texts of its own in another language, the deploy names any text the
   new release added: add it to the business's file and run it again.
 - Forgotten owner password: change `OWNER_PASSWORD` in the settings file and
@@ -634,7 +709,8 @@ And remind the person:
   (point-in-time recovery). Photos are not backed up, which is fine: they are
   working material that is erased anyway. On a server of the business's own,
   the dumps sit on that server: keep a copy off it (docs/deploy-vps.md).
-  Every deploy's last lines say whether the backups are on (`backups:`).
+  For Amvera, record a completed PostgreSQL backup and tested photo recovery
+  for the selected store. A failed Data snapshot is not a recovery point.
 - Changing the look later: change the settings file or the files in
   `clients/<id>/`, then deploy again. A phone keeps the app icon it was added
   with: to see a new icon, remove the app from the home screen and add it
@@ -713,11 +789,12 @@ sure, and never present either as a legal answer.
 5. **The domain.** Any domain the business owns works. Some country domains
    ask for documents (look it up); a `.com` never does.
 
-**Where it runs.** Railway, as in the steps above, unless points 2-4 say
-otherwise; then a server of the business's own, in its country, with
-`tools/deploy_vps.py` ([docs/deploy-vps.md](docs/deploy-vps.md)).
+**Where it runs.** Railway, as in the steps above, unless points 2–4 call for
+another option. Consider the Amvera preview if its app, database, photo and
+backup regions and its billing fit the business. A server of the business's
+own can use `tools/deploy_vps.py` ([server guide](docs/deploy-vps.md)).
 
-For a server of its own, the business rents it in its own name from a
+If the business needs a new server, help it rent one in its own name from a
 provider in its country: Ubuntu 24.04, 2 GB of memory, 20 GB of disk, a
 public IPv4 address. Give the person this computer's SSH public key
 (`~/.ssh/id_ed25519.pub`; make one with `ssh-keygen -t ed25519` if there is
@@ -859,4 +936,5 @@ the files before it uploads anything and says which text or field is wrong.
   Ask the client for a better file, or leave that setting empty to keep the
   default.
 - **Several businesses**: one settings file, one `clients/<id>/` folder and
-  one Railway project each; run the deploy with the right file.
+  a separate installation and storage per business. Run the matching deploy
+  command with the right file.

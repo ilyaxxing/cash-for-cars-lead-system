@@ -141,5 +141,5 @@ export const savePushSubscription = (subscription: PushSubscriptionJSON) =>
   call<{ ok: boolean }>('POST', '/api/owner/push/subscriptions', subscription)
 export const removePushSubscription = (endpoint: string) =>
   call<{ ok: boolean }>('POST', '/api/owner/push/unsubscribe', { endpoint })
-export const sendTestPush = (endpoint?: string) =>
+export const sendTestPush = (endpoint: string) =>
   call<{ delivered: number; failed: number }>('POST', '/api/owner/push/test', { endpoint })

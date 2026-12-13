@@ -61,6 +61,7 @@ export class DashboardState {
   loaded = $state(false)
 
   openId = $state<number | null>(null)
+  pendingLeadId = $state<number | null>(null)
   navIds = $state<number[]>([])
   detail = $state<api.Detail | null>(null)
   lightbox = $state<number | null>(null)
@@ -79,6 +80,7 @@ export class DashboardState {
   private toastTimer: ReturnType<typeof setTimeout> | undefined
   private searchTimer: ReturnType<typeof setTimeout> | undefined
   private refreshTimer: ReturnType<typeof setInterval> | undefined
+  private leadOpenRequest = 0
 
   constructor(config: AppConfig) {
     this.config = config
@@ -153,6 +155,7 @@ export class DashboardState {
 
   async signOut() {
     this.logoutOpen = false
+    this.cancelLeadOpen()
     try {
       // A signed-out device must stop showing new leads.
       await this.disablePush().catch(() => undefined)
@@ -198,6 +201,7 @@ export class DashboardState {
       void this.open(Number(lead[1]), false)
       return
     }
+    this.cancelLeadOpen()
     this.openId = null
     this.detail = null
     this.lightbox = null
@@ -213,6 +217,7 @@ export class DashboardState {
   }
 
   go(screen: Screen) {
+    this.cancelLeadOpen()
     this.screen = screen
     this.openId = null
     this.detail = null
@@ -249,11 +254,32 @@ export class DashboardState {
   }
 
   async open(id: number, push = true) {
-    if (this.openId === null || !this.navIds.includes(id)) this.navIds = this.leads.map((lead) => lead.id)
-    this.openId = id
-    this.lightbox = null
-    if (push) this.navigate(`/app/leads/${id}`)
-    await this.reloadDetail()
+    if (this.pendingLeadId === id) return
+    const request = ++this.leadOpenRequest
+    this.pendingLeadId = id
+    try {
+      const detail = await this.guard(() => api.getLead(id))
+      if (request !== this.leadOpenRequest || !detail || this.auth !== 'signed_in') return
+      // Start the transition with real content. Keep the current screen visible
+      // while the request is in flight, even when moving between two leads.
+      if (this.openId === null || !this.navIds.includes(id)) this.navIds = this.leads.map((lead) => lead.id)
+      this.detail = detail
+      this.openId = id
+      this.lightbox = null
+      if (push) this.navigate(`/app/leads/${id}`)
+    } catch (error) {
+      if (request === this.leadOpenRequest) {
+        if (!push) this.close()
+        if (!(error instanceof api.RequestFailed && error.status === 404)) this.flash(this.t('dashboard.login.errors.network'))
+      }
+    } finally {
+      if (request === this.leadOpenRequest) this.pendingLeadId = null
+    }
+  }
+
+  private cancelLeadOpen() {
+    this.leadOpenRequest += 1
+    this.pendingLeadId = null
   }
 
   private async reloadDetail() {
@@ -263,11 +289,12 @@ export class DashboardState {
       const detail = await this.guard(() => api.getLead(id))
       if (detail && this.openId === id) this.detail = detail
     } catch {
-      if (this.openId === id) this.close()
+      if (this.openId === id && this.pendingLeadId === null) this.close()
     }
   }
 
   close() {
+    this.cancelLeadOpen()
     this.openId = null
     this.detail = null
     this.lightbox = null
@@ -397,7 +424,8 @@ export class DashboardState {
     if (push.permission() !== 'granted') return 'permission'
     try {
       const subscription = await push.currentSubscription()
-      const result = await this.guard(() => api.sendTestPush(subscription?.endpoint))
+      if (!subscription) return 'failed'
+      const result = await this.guard(() => api.sendTestPush(subscription.endpoint))
       await this.loadPush()
       return result && result.delivered > 0 ? 'ok' : 'failed'
     } catch {

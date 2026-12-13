@@ -28,7 +28,7 @@
       if (dash.lightbox !== null) dash.lightbox = null
       else if (dash.confirm) dash.confirm = null
       else if (dash.logoutOpen) dash.logoutOpen = false
-      else if (dash.openId !== null) dash.close()
+      else if (dash.openId !== null || dash.pendingLeadId !== null) dash.close()
       return
     }
     const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')
@@ -77,7 +77,7 @@
     </header>
   {/if}
 
-  <main bind:this={main}>
+  <main bind:this={main} aria-busy={dash.pendingLeadId !== null && dash.openId === null}>
     {#if dash.screen === 'leads'}
       <LeadsPage />
     {:else if dash.screen === 'stats'}
@@ -104,11 +104,11 @@
     </nav>
   {/if}
 
-  {#if dash.openId !== null}<LeadPanel />{/if}
+  <LeadPanel />
   {#if dash.lightbox !== null && dash.detail}<Lightbox />{/if}
 
   {#if dash.toast}
-    <div role="status" class="toast" style:bottom={dash.desk ? '28px' : 'calc(96px + env(safe-area-inset-bottom))'}>
+    <div role="status" class="toast">
       <span class="toast-dot"></span>{dash.toast.message}
       {#if dash.toast.undo}
         <button class="undo" onclick={dash.toast.undo}>{t('dashboard.toast.undo')}</button>
@@ -311,14 +311,15 @@
     flex: none;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 6px 8px max(10px, env(safe-area-inset-bottom));
+    padding: 4px 8px var(--dashboard-bottom-padding);
     background: var(--bg-deep);
     border-top: 1px solid #1f2121;
   }
 
   .bottom-item {
     position: relative;
-    height: 56px;
+    height: 48px;
+    padding: 0 4px 3px;
     border: 0;
     border-radius: 12px;
     background: transparent;
@@ -326,8 +327,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
+    justify-content: flex-end;
+    gap: 4px;
     font: 500 11.5px/1 var(--font-sans);
     cursor: pointer;
   }
@@ -342,7 +343,7 @@
 
   .bottom-count {
     position: absolute;
-    top: 5px;
+    top: 6px;
     left: calc(50% + 6px);
     min-width: 18px;
     height: 16px;
@@ -356,6 +357,7 @@
 
   .toast {
     position: absolute;
+    bottom: calc(76px + var(--dashboard-bottom-padding));
     left: 50%;
     z-index: 60;
     display: flex;
@@ -378,6 +380,10 @@
     height: 7px;
     border-radius: 2px;
     background: var(--accent);
+  }
+
+  .desk .toast {
+    bottom: 28px;
   }
 
   .undo {

@@ -8,6 +8,7 @@ for working on the code are in [CLAUDE.md](../CLAUDE.md).
 |---|---|
 | [Deploy and run an instance](deploy.md) | The client's settings file, the deploy script, the owner's phone, updates, a custom domain, QR codes, the business card, backups. |
 | [Deploy on a server of the client's own](deploy-vps.md) | Where Railway does not suit (data that must stay in the country, no way to pay): any Linux server, Docker, HTTPS, daily dumps. |
+| [Amvera installation (preview)](deploy-amvera.md) | Managed PostgreSQL, photo storage, CLI and private Git deployment. |
 | [Configuration](configuration.md) | Every setting, and client branding: color, logo, icon, welcome photo. |
 | [Customize the form](customize-the-form.md) | The preset and locale formats, contact methods, another country. |
 | [Privacy](privacy.md) | What is stored, retention, logs, the privacy policy. |

@@ -35,3 +35,7 @@ The policy's "kept for a limited time" is, in practice:
 - On a server of the client's own, 14 days: the daily dumps are kept
   `BACKUP_DAYS` days, plus whatever copies off the server are kept
   (docs/deploy-vps.md asks to delete those after the same time).
+- On Amvera, database backups and Data backups have separate schedules.
+  Data backups also retain seller photos until rotation. Confirm both retention
+  periods and any exported copies with the owner. Adapt the client's policy
+  to cover photos in backups before launch.

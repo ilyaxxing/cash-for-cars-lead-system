@@ -171,6 +171,12 @@ async def service_worker(request: Request) -> Response:
 
 
 @router.get("/app", include_in_schema=False)
+async def dashboard_root(request: Request) -> Response:
+    # The dashboard service worker only controls URLs inside /app/.
+    query = request.url.query
+    return RedirectResponse("/app/" + (f"?{query}" if query else ""), status_code=307)
+
+
 @router.get("/app/{path:path}", include_in_schema=False)
 async def dashboard(request: Request, path: str = "") -> Response:
     return render_page(request, "app/index.html")
