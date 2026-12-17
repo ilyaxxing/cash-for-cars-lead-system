@@ -27,9 +27,11 @@ it, and the page's repository links are set in one place at the top of
 `index.html` (`data-repo`).
 
 The README opens with the launch video (`media/cash-for-cars-lead-system.mp4`,
-41 s, with music): what you set up, the places sellers come from, the setup in
-Claude Code, a test lead, and what you can charge for. Its music is made from
-GarageBand's Apple Loops. GitHub plays a video inside a README only when it is
+20 seconds, with music). It follows a seller from a QR scan to a mobile
+inquiry, shows the buyer's notification and lead source, and introduces
+pricing and setup with Claude Code or Codex.
+
+GitHub plays a video inside a README only when it is
 uploaded through the website, and an upload made in a private repository is
 visible only to people with access to it. So a new public copy, or a new video,
 needs its own upload: open a new issue in the repository, drag the file into
