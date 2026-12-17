@@ -1,4 +1,4 @@
-https://github.com/user-attachments/assets/00f612b1-88cf-4440-9f57-99ad354605b9
+https://github.com/user-attachments/assets/5079772b-9cd1-4142-a6d6-e0aabb5d8bbf
 
 **[Try the live demo](https://ilyaxxing.github.io/cash-for-cars-lead-system/)**
 
@@ -166,5 +166,4 @@ Instagram for the next businesses.
 ## License
 
 [MIT](LICENSE). The demo data is fictional and the car photos are
-AI-generated. The launch video's music is made from GarageBand's Apple Loops
-and is not under the MIT license.
+AI-generated. The MIT license does not cover the music in the launch video.
