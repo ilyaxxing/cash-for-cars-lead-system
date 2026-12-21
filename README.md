@@ -120,6 +120,8 @@ policies are drafts for the business's lawyer. It is made for the US first;
 [SETUP.md](SETUP.md#another-country) lists what to check for another country
 and what it does not support, such as languages written right to left.
 
+For Russia follow the [RU launch checklist](docs/ru-launch.md) before installation or upgrade.
+
 </details>
 
 > **Setting this up from the URL?** Once the repository is open locally, Codex

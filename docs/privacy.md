@@ -10,6 +10,10 @@ for the form, next to its own; if its lawyer wants the business's wording
 here too, `PRIVACY_POLICY_FILE` points to it, checked against this template
 for what it leaves out (SETUP.md, step 3).
 
+For Russia see [RU privacy and handover](ru-launch.md). The RU form uses
+separate consent, shorter closed retention and an inactivity limit.
+The following retention defaults apply elsewhere.
+
 Retention runs once at startup and then daily, and logs one line per pass.
 It erases the seller's name, phone, email (every `personal: true` field) and
 the photos 90 days after a lead is closed (Purchased or Rejected). The period

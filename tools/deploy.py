@@ -302,7 +302,7 @@ def validate(env: Mapping[str, str]) -> None:
         preset = load_preset(settings.presets_dir, settings.preset, settings.preset_file)
         messages = load_messages(settings.locales_dir, settings.locale, settings.locale_file)
         check_texts(preset, messages)
-        check_policy(settings)
+        check_policy(settings, preset.phone_region)
     except Exception as exc:
         raise DeployError(f"The form would not load: {exc}") from None
     # A release can add texts. A client's own translation does not have them

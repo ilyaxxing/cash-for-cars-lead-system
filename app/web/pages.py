@@ -26,9 +26,10 @@ from fastapi.responses import (
     Response,
 )
 
-from app.services.retention import RETENTION_DAYS
+from app.services.retention import closed_days
 from app.services.sources import CARD_SOURCE
 from app.services.validation import format_phone
+from app.web.privacy import documents, revision
 
 router = APIRouter()
 
@@ -53,7 +54,12 @@ def public_config(request: Request) -> dict[str, Any]:
         "preset": preset.model_dump(mode="json", exclude_none=True),
         "messages": request.app.state.messages.data,
         "privacyUrl": "/privacy",
-        "retentionDays": RETENTION_DAYS,
+        **(
+            {"consentRevision": revision(documents(request)), "consentUrl": "/consent"}
+            if preset.phone_region == "RU"
+            else {}
+        ),
+        "retentionDays": closed_days(request.app.state.preset),
     }
 
 

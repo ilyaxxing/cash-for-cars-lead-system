@@ -244,6 +244,14 @@ def main() -> None:
         if OUT.exists():
             shutil.rmtree(OUT)
         shutil.copytree(dist / "assets", OUT / "assets")
+        # Preserve the whitespace characters in Svelte's tokenizer literal
+        # without embedding a trailing tab before its newline in Git.
+        for bundle in (OUT / "assets").glob("*.js"):
+            source = bundle.read_text(encoding="utf-8")
+            literal = "[..." + chr(96) + " \t\n"
+            if literal in source:
+                escaped = "[..." + chr(96) + r" \t\n"
+                bundle.write_text(source.replace(literal, escaped), encoding="utf-8")
         shutil.copy(dist / "brand.js", OUT / "brand.js")
         translations = {}
         for code in country_codes():
@@ -265,6 +273,11 @@ def main() -> None:
                 (folder / name).write_text(text, encoding="utf-8")
             policy = policy_page(pages["privacy.html"], script, levels, data, demo["policy_note"])
             (folder / "privacy.html").write_text(policy, encoding="utf-8")
+            if code == "ru":
+                response = client.get("/consent")
+                response.raise_for_status()
+                consent = policy_page(response.text, script, levels, data, demo["policy_note"])
+                (folder / "consent.html").write_text(consent, encoding="utf-8")
             draw_cards(code, settings, demo, app.state.messages)
             translations[code] = {
                 "card": {key: app.state.messages.t(f"card.{key}") for key in cards.TEXT_KEYS},

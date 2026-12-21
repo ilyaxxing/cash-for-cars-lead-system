@@ -212,7 +212,9 @@ Labels from the design: New, In Progress, Purchased, Rejected.
   `?src=test` is built in, for the leads sent while setting up: it always
   wins over a stored label, shows a Test badge in the dashboard and counts
   nowhere in the statistics.
-- Retention: 90 days after closing (not creation), name, phone, every preset
+- RU exceptions: [RU privacy](docs/ru-launch.md). Preserve the consent
+  separator. Erasure clears all vehicle fields, photos and notes.
+- Default retention: 90 days after closing (not creation), name, phone, every preset
   field marked `personal: true` and the photos (objects, then rows) are wiped;
   rows stay for statistics. Photos are wiped as well: plates, faces and
   driveways identify the seller. VIN stays (car data); a number plate

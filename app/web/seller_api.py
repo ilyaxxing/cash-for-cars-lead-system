@@ -26,7 +26,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 from app.db.models import Lead
 from app.services import leads as lead_service
@@ -37,6 +37,7 @@ from app.services.images import MAX_UPLOAD_BYTES
 from app.services.ratelimit import RateLimiter
 from app.storage import StorageError
 from app.web.deps import Session, client_ip
+from app.web.privacy import documents, revision
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +61,8 @@ router = APIRouter(prefix="/api/leads", dependencies=[Depends(limit_requests)])
 
 
 class CreateLeadBody(BaseModel):
+    consent: StrictBool = False
+    consent_revision: str | None = None
     answers: dict[str, Any]
     source: str | None = None
     # Honeypot: a field people never see, so only a bot fills it in.
@@ -101,8 +104,8 @@ async def seller_lead(
         tokens.verify(request.app.state.settings.signing_key, raw, lead_id, lead_service.utcnow())
     except tokens.TokenInvalid:
         raise HTTPException(status_code=404) from None
-    lead = await session.get(Lead, lead_id)
-    if lead is None:
+    lead = await session.get(Lead, lead_id, with_for_update=request.method != "GET")
+    if lead is None or lead.erasure_record is not None:
         raise HTTPException(status_code=404)
     return lead
 
@@ -135,8 +138,23 @@ async def create_lead(body: CreateLeadBody, request: Request, session: Session) 
         }
         return JSONResponse(fake, status_code=201)
     preset = request.app.state.preset
+    evidence = None
+    if preset.phone_region == "RU":
+        docs = documents(request)
+        if not body.consent or body.consent_revision != revision(docs):
+            raise HTTPException(409, detail="consent_required")
+        evidence = {
+            "accepted": True,
+            **docs,
+            "revision": body.consent_revision,
+            "method": "web_checkbox",
+            "operator": request.app.state.settings.operator_name,
+            "accepted_at": lead_service.utcnow().isoformat(),
+        }
     try:
-        lead = await lead_service.create_lead(session, preset, body.answers, source=body.source)
+        lead = await lead_service.create_lead(
+            session, preset, body.answers, source=body.source, consent_record=evidence
+        )
     except AnswersInvalid as exc:
         return invalid_answers(exc)
     request.app.state.wake_outbox()

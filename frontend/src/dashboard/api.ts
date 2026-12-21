@@ -68,6 +68,7 @@ export interface Detail extends Card {
   submittedAt: string | null
   closedAt: string | null
   statusChangedAt: string
+  erasing?: boolean
   purgedAt: string | null
   hasPhotos: boolean
   notes: Note[]
@@ -108,6 +109,7 @@ export const getLead = (id: number) => call<Detail>('GET', `/api/owner/leads/${i
 export const setStatus = (id: number, status: Status, undo?: number) =>
   call<{ status: Status; event: LeadEvent | null }>('POST', `/api/owner/leads/${id}/status`, { status, undo })
 export const addNote = (id: number, text: string) => call<Note>('POST', `/api/owner/leads/${id}/notes`, { text })
+export const erasePersonal = (id: number) => call<void>('DELETE', `/api/owner/leads/${id}/personal`)
 export const deleteNote = (id: number, noteId: number) => call<void>('DELETE', `/api/owner/leads/${id}/notes/${noteId}`)
 export const restoreNote = (id: number, noteId: number) =>
   call<Note>('POST', `/api/owner/leads/${id}/notes/${noteId}/restore`)

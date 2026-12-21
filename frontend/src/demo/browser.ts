@@ -76,6 +76,10 @@ function readConfig(visitor: Business, isDashboard: boolean): AppConfig {
   // The policy sits next to the country's form. An absolute address, taken
   // now, keeps the link working after the dashboard changes its path.
   config.privacyUrl = new URL(`${isDashboard ? '../' : ''}privacy.html${visitor.query}`, location.href).href
+  if (config.consentUrl) {
+    config.consentUrl = new URL('consent.html' + visitor.query, config.privacyUrl).href
+    delete config.consentRevision // No real records or erasure requests in the browser demo.
+  }
   block.textContent = JSON.stringify(config)
   return config
 }

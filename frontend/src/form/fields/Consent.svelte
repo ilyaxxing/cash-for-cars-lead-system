@@ -46,7 +46,7 @@
   </span>
   <span id="consent-text" class="text">
     {t('form.contact.consent', { operator: form.config.operator })}
-    <a href={form.config.privacyUrl} onclick={form.leaveForPolicy}>{t('form.contact.consent_link')}</a>.
+    <a href={form.config.consentUrl ?? form.config.privacyUrl} onclick={form.leaveForPolicy}>{t('form.contact.consent_link')}</a>.
   </span>
 </label>
 {#if invalid}

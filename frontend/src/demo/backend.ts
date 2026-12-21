@@ -116,6 +116,8 @@ export class Backend {
       ['DELETE', /^\/api\/owner\/sources\/([a-zA-Z0-9_-]+)$/, (m) => this.owner(() => this.editPlacement(m[1]))],
       ['GET', /^\/api\/owner\/leads$/, (_m, query) => this.owner(() => this.list(query))],
       ['GET', new RegExp(`^/api/owner/leads/${id}$`), (m) => this.owner(() => this.detail(Number(m[1])))],
+      // Personal data erasure is available only in the installed owner console.
+      ['DELETE', new RegExp(`^/api/owner/leads/${id}/personal$`), () => ({ status: 404 })],
       [
         'POST',
         new RegExp(`^/api/owner/leads/${id}/status$`),

@@ -56,6 +56,10 @@ const ANSWERS = {
   contact_method: 'call',
 }
 
+it('does not expose production erasure in the standalone demo', () => {
+  expect(setup().backend.handle('DELETE', '/api/owner/leads/7/personal').status).toBe(404)
+})
+
 describe('the demo answers every request the apps make', () => {
   // Every API address in the form and the dashboard, with ids filled in.
   // Photo uploads go through XMLHttpRequest, which browser.ts hands to addPhoto.
