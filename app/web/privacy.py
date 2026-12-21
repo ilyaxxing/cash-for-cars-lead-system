@@ -10,16 +10,19 @@ operator's lawyer should review it before launch.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+from datetime import date
 from html import escape
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from markdown_it import MarkdownIt
 
 from app.config import Settings
-from app.services.retention import RETENTION_DAYS
+from app.services.retention import closed_days
 from app.services.validation import format_phone
 
 router = APIRouter()
@@ -53,7 +56,7 @@ def policy_values(request: Request) -> dict[str, str]:
         "brand_phone": format_phone(settings.brand_phone, region),
         "effective_date": settings.policy_effective_date,
         "site_url": settings.resolved_public_url or str(request.base_url).rstrip("/"),
-        "retention_days": str(RETENTION_DAYS),
+        "retention_days": str(closed_days(request.app.state.preset)),
     }
 
 
@@ -131,7 +134,10 @@ class PolicyError(Exception):
     """The privacy policy template is missing; raised at startup."""
 
 
-def check_policy(settings: Settings) -> None:
+SEPARATOR = "<!-- separate-consent -->"
+
+
+def check_policy(settings: Settings, region: str = "") -> None:
     """Every page links to the policy, so the app does not start without one."""
     path = settings.privacy_policy_path
     if not path.is_file():
@@ -140,12 +146,48 @@ def check_policy(settings: Settings) -> None:
         )
         raise PolicyError(f"privacy policy {path} not found ({setting})")
 
+    if region == "RU":
+        policy, _, consent = path.read_text(encoding="utf-8").partition(SEPARATOR)
+        if not policy.strip() or not consent.strip() or SEPARATOR in consent:
+            raise PolicyError("Update the RU policy file with a separate consent before launch")
+        if settings.is_production:
+            if (
+                not settings.operator_address.strip()
+                or not settings.operator_name.strip()
+                or "@" not in settings.operator_email
+            ):
+                raise PolicyError(
+                    "Set OPERATOR_NAME, OPERATOR_ADDRESS and OPERATOR_EMAIL for Russia"
+                )
+            try:
+                date.fromisoformat(settings.policy_effective_date)
+            except ValueError as exc:
+                raise PolicyError("Set POLICY_EFFECTIVE_DATE (YYYY-MM-DD) for Russia") from exc
 
+
+def documents(request: Request) -> dict[str, str]:
+    template = request.app.state.settings.privacy_policy_path.read_text(encoding="utf-8")
+    policy, _, consent = template.partition(SEPARATOR)
+    values = policy_values(request)
+    result = {"policy": fill(policy, values), "consent": fill(consent, values)}
+    if request.app.state.preset.phone_region == "RU":
+        messages = request.app.state.messages
+        result["checkbox"] = messages.t("form.contact.consent", operator=values["operator_name"])
+    return result
+
+
+def revision(docs: dict[str, str]) -> str:
+    return hashlib.sha256(json.dumps(docs, sort_keys=True).encode()).hexdigest()
+
+
+@router.get("/consent", include_in_schema=False)
 @router.get("/privacy", include_in_schema=False)
 async def privacy(request: Request) -> HTMLResponse:
     settings = request.app.state.settings
-    template = settings.privacy_policy_path.read_text(encoding="utf-8")
-    markdown = fill(template, policy_values(request))
+    is_consent = request.url.path.endswith("/consent")
+    markdown = documents(request)["consent" if is_consent else "policy"]
+    if not markdown:
+        raise HTTPException(404)
     body = MarkdownIt("commonmark", {"html": False}).render(markdown)
     title = markdown.splitlines()[0].lstrip("# ").strip()
     messages = request.app.state.messages

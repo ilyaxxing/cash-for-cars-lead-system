@@ -116,6 +116,8 @@ class Lead(Base):
     # When retention wiped the personal data. Tells "never given" apart from
     # "deleted after the retention period", so the owner does not think the
     # system lost a phone number.
+    consent_record: Mapped[dict[str, Any] | None] = mapped_column(JSONB, deferred=True)
+    erasure_record: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()

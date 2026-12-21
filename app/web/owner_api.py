@@ -11,11 +11,12 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
+from sqlalchemy.orm import selectinload
 
 from app import qr
 from app.db.models import STATUSES, Lead, LeadEvent, Note, Photo, Placement
 from app.preset.schema import Preset
-from app.services import dashboard
+from app.services import dashboard, retention
 from app.services import leads as lead_service
 from app.services import stats as stats_service
 from app.services.answers import personal_fields
@@ -188,7 +189,7 @@ def card_json(
     request: Request, lead: Lead, photos: list[Photo], labels: dict[str, str]
 ) -> dict[str, Any]:
     preset = request.app.state.preset
-    shown = ordered(preset, photos)
+    shown = [] if lead.erasure_record else ordered(preset, photos)
     return {
         "id": lead.id,
         "status": lead.status,
@@ -241,7 +242,8 @@ async def read_lead(
     return {
         **card_json(request, lead, photos, await placement_labels(request, session)),
         "answers": answers_for(preset, lead, personal=lead.purged_at is None),
-        "photos": [photo_json(p) for p in ordered(preset, photos)],
+        "photos": [] if lead.erasure_record else [photo_json(p) for p in ordered(preset, photos)],
+        "erasing": bool(lead.erasure_record and not lead.purged_at),
         "submittedAt": iso(lead.submitted_at),
         "closedAt": iso(lead.closed_at),
         "statusChangedAt": iso(lead.status_changed_at),
@@ -256,7 +258,9 @@ async def read_lead(
 async def set_status(lead_id: int, body: StatusBody, owner: Owner, session: Session) -> Response:
     if body.status not in STATUSES:
         raise HTTPException(status_code=422, detail="unknown status")
-    lead = await owned_lead(session, lead_id)
+    lead = await session.get(Lead, lead_id, with_for_update=True)
+    if lead is None or lead.erasure_record:
+        raise HTTPException(404)
     now = lead_service.utcnow()
     if body.undo is not None:
         if not await dashboard.undo_status(session, lead, body.undo, now):
@@ -266,9 +270,37 @@ async def set_status(lead_id: int, body: StatusBody, owner: Owner, session: Sess
     return JSONResponse({"status": lead.status, "event": event_json(event) if event else None})
 
 
+@router.delete("/leads/{lead_id}/personal", status_code=204)
+async def erase_personal(
+    lead_id: int, owner: Owner, request: Request, session: Session
+) -> Response:
+    if request.app.state.preset.phone_region != "RU":
+        raise HTTPException(404)
+    lead = await session.scalar(
+        select(Lead).where(Lead.id == lead_id).options(selectinload(Lead.photos)).with_for_update()
+    )
+    if lead is None:
+        raise HTTPException(404)
+    if not (lead.erasure_record or {}).get("completed"):
+        ok = await retention.erase_ru(
+            session,
+            lead,
+            request.app.state.storage,
+            lead_service.utcnow(),
+            "request",
+            retention.PassResult(),
+        )
+        await session.commit()
+        if not ok:
+            raise HTTPException(503, detail="photo_cleanup_pending")
+    return Response(status_code=204)
+
+
 @router.post("/leads/{lead_id}/notes", status_code=201)
 async def add_note(lead_id: int, body: NoteBody, owner: Owner, session: Session) -> Response:
-    lead = await owned_lead(session, lead_id)
+    lead = await session.get(Lead, lead_id, with_for_update=True)
+    if lead is None or lead.erasure_record:
+        raise HTTPException(404)
     note = await dashboard.add_note(session, lead, body.text, lead_service.utcnow())
     if note is None:
         raise HTTPException(status_code=422, detail="empty or too long")
@@ -299,6 +331,10 @@ async def photo_file(
     photo_id: int, size: Literal["thumb", "full"], owner: Owner, request: Request, session: Session
 ) -> Response:
     photo = await session.get(Photo, photo_id)
+    if photo is not None and await session.scalar(
+        select(Lead.id).where(Lead.id == photo.lead_id, Lead.erasure_record.is_not(None))
+    ):
+        raise HTTPException(404)
     if photo is None:
         raise HTTPException(status_code=404)
     try:

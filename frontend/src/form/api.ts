@@ -53,8 +53,8 @@ export interface StoredLead {
   submitted: boolean
 }
 
-export const createLead = (answers: Record<string, Value>, source: string | null, honeypot: string) =>
-  request<CreatedLead>('POST', '/api/leads', null, { answers, source, honeypot })
+export const createLead = (answers: Record<string, Value>, source: string | null, honeypot: string, revision?: string) =>
+  request<CreatedLead>('POST', '/api/leads', null, { answers, source, honeypot, ...(revision ? { consent: true, consent_revision: revision } : {}) })
 
 export const updateLead = (id: number, token: string, answers: Record<string, Value>) =>
   request<{ id: number }>('PATCH', `/api/leads/${id}`, token, { answers })

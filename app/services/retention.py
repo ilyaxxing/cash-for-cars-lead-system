@@ -1,5 +1,8 @@
 """Retention of sellers' personal data.
 
+The RU preset also expires inactive enquiries and clears all vehicle fields
+and notes. The following defaults describe other installations.
+
 The only place the period is set. Name, phone, the other personal answers
 (fields marked `personal: true` in the preset) and the photos are needed
 while the deal is alive; once the lead is closed (purchased or rejected)
@@ -29,11 +32,11 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
 
-from app.db.models import CLOSED_STATUSES, Lead
+from app.db.models import CLOSED_STATUSES, Lead, Note
 from app.preset.schema import Preset
 from app.services.answers import personal_fields
 from app.storage import Storage
@@ -41,6 +44,14 @@ from app.storage import Storage
 logger = logging.getLogger(__name__)
 
 RETENTION_DAYS = 90
+RU_CLOSED_DAYS = 29
+RU_INACTIVE_DAYS = 90
+
+
+def closed_days(preset: Preset) -> int:
+    return RU_CLOSED_DAYS if preset.phone_region == "RU" else RETENTION_DAYS
+
+
 PASS_INTERVAL = timedelta(days=1)
 BATCH = 200
 
@@ -60,9 +71,17 @@ async def purge_expired(
     storage: Storage,
     now: datetime | None = None,
 ) -> PassResult:
-    """Erase personal data of leads closed more than RETENTION_DAYS ago."""
+    """Erase due leads, including unfinished requests from previous RU passes."""
     now = now or datetime.now(UTC)
-    cutoff = now - timedelta(days=RETENTION_DAYS)
+    cutoff = now - timedelta(days=closed_days(preset))
+    russian = preset.phone_region == "RU"
+    due = Lead.status.in_(CLOSED_STATUSES) & (Lead.closed_at <= cutoff)
+    if russian:
+        due = or_(
+            due,
+            Lead.erasure_record.is_not(None),
+            Lead.closed_at.is_(None) & (Lead.updated_at <= now - timedelta(days=RU_INACTIVE_DAYS)),
+        )
     personal = set(personal_fields(preset))
     result = PassResult()
     last_id = 0
@@ -73,9 +92,10 @@ async def purge_expired(
                     select(Lead)
                     .where(
                         Lead.id > last_id,
-                        Lead.status.in_(CLOSED_STATUSES),
-                        Lead.closed_at <= cutoff,
-                        Lead.purged_at.is_(None),
+                        due,
+                        Lead.erasure_record["completed"].astext.is_(None)
+                        if russian
+                        else Lead.purged_at.is_(None),
                     )
                     .order_by(Lead.id)
                     .limit(BATCH)
@@ -87,6 +107,11 @@ async def purge_expired(
                 return result
             for lead in leads:
                 last_id = lead.id
+                if russian:
+                    reason = "closed" if lead.closed_at else "inactive"
+                    if await erase_ru(session, lead, storage, now, reason, result):
+                        result.leads += 1
+                    continue
                 photos_left = await _erase(lead, personal, storage, now, result)
                 if photos_left:
                     result.retry += 1
@@ -94,6 +119,40 @@ async def purge_expired(
                     lead.purged_at = now
                     result.leads += 1
             await session.commit()
+
+
+async def erase_ru(
+    session: AsyncSession,
+    lead: Lead,
+    storage: Storage,
+    now: datetime,
+    reason: str,
+    result: PassResult,
+) -> bool:
+    """Caller locks the lead and loads photos. Keep retry evidence without seller details."""
+    record = lead.erasure_record or {
+        "started": now.isoformat(),
+        "reason": reason,
+        "actor": "owner" if reason == "request" else "system",
+        "scope": "seller, vehicle, notes, photos and thumbnails",
+        "photo_count": len(lead.photos),
+    }
+    await session.execute(delete(Note).where(Note.lead_id == lead.id))
+    lead.answers = {}
+    lead.make = lead.model = lead.location = None
+    lead.mileage = lead.year = lead.asking_price = None
+    if lead.status not in CLOSED_STATUSES:
+        lead.status = "rejected"
+        lead.closed_at = lead.status_changed_at = now
+    lead.has_photos = False
+    remaining = await _erase(lead, set(), storage, now, result)
+    if remaining:
+        result.retry += 1
+    else:
+        record = {**record, "completed": now.isoformat()}
+        lead.purged_at = now
+    lead.erasure_record = {**record, "remaining_photos": remaining}
+    return not remaining
 
 
 async def _erase(
@@ -124,7 +183,7 @@ async def run(sessions: async_sessionmaker[AsyncSession], preset: Preset, storag
     """The daily pass. Stops when its task is cancelled."""
     logger.info(
         "Retention: personal data is erased %s days after a lead is closed, checked daily",
-        RETENTION_DAYS,
+        closed_days(preset) if preset else RETENTION_DAYS,
     )
     while True:
         try:

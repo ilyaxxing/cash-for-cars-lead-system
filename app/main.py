@@ -50,7 +50,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     preset = load_preset(settings.presets_dir, settings.preset, settings.preset_file)
     messages = load_messages(settings.locales_dir, settings.locale, settings.locale_file)
     check_texts(preset, messages)
-    check_policy(settings)
+    check_policy(settings, preset.phone_region)
+    if preset.phone_region == "RU":
+        for key in (
+            "form.contact.consent_changed",
+            "dashboard.lead.erase",
+            "dashboard.lead.erased",
+            "dashboard.lead.erase_confirm",
+            "dashboard.lead.erase_failed",
+            "dashboard.lead.erase_pending",
+        ):
+            if not messages.has(key):
+                raise ValueError(f"Update the RU texts before launch: missing {key}")
     # The client's logo, icon and photo files: a broken one stops the start too.
     looks = Brand.load(settings)
 

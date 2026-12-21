@@ -126,7 +126,9 @@ export class FormState {
     this.present = createPresenter(config)
     this.t = this.present.t
     this.ids = screenIds(config.preset)
-    this.saved = loadSaved(storage()?.getItem(SAVE_KEY) ?? null, Date.now())
+    const raw = storage()?.getItem(SAVE_KEY) ?? null
+    this.saved = loadSaved(raw, Date.now())
+    if (raw && !this.saved) storage()?.removeItem(SAVE_KEY)
     this.trackSource()
     // Back from the privacy policy: the step the seller left, not the welcome.
     if (this.saved && session()?.getItem(RETURN_KEY)) void this.resume()
@@ -331,7 +333,7 @@ export class FormState {
       if (this.leadId && this.token) {
         await api.updateLead(this.leadId, this.token, answers)
       } else {
-        const created = await api.createLead(answers, storage()?.getItem(SOURCE_KEY) ?? null, this.trap)
+        const created = await api.createLead(answers, storage()?.getItem(SOURCE_KEY) ?? null, this.trap, this.consent ? this.config.consentRevision : undefined)
         this.leadId = created.id
         this.token = created.token
       }
@@ -340,6 +342,11 @@ export class FormState {
       this.go(target, 1)
     } catch (error) {
       this.busy = false
+      if (!this.leadId && this.config.consentRevision && error instanceof api.ApiError && error.status === 409) {
+        this.consent = false
+        window.alert(this.t('form.contact.consent_changed'))
+        return
+      }
       this.handleSaveError(error)
     }
   }

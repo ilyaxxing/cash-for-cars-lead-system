@@ -42,7 +42,7 @@
       <span class="when">{dash.fmt.when(lead.createdAt)}</span>
     </span>
     <span class="heading">
-      <span class="title">{car.title}</span>
+      <span class="title">{car.title || (dash.config.consentRevision ? t('dashboard.lead.erased') : '')}</span>
       {#if car.price}<span class="price">{car.price}</span>{/if}
     </span>
     <span class="sub">{car.sub}</span>

@@ -98,6 +98,8 @@ export interface AppConfig {
   preset: Preset
   messages: Messages
   privacyUrl: string
+  consentUrl?: string
+  consentRevision?: string
   retentionDays: number
 }
 

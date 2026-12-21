@@ -34,6 +34,7 @@ async def create_lead(
     raw_answers: Mapping[str, Any],
     *,
     source: str | None,
+    consent_record: dict[str, Any] | None = None,
 ) -> Lead:
     """Validate the answers and save a new lead.
 
@@ -44,6 +45,7 @@ async def create_lead(
     values = validate_answers(preset, raw_answers)
     columns, answers = split_answers(preset, values)
     lead = Lead(
+        consent_record=consent_record,
         **columns,
         answers=answers,
         preset_id=preset.id,

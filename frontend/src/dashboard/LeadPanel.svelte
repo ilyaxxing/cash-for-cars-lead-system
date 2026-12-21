@@ -8,6 +8,7 @@
   import { TEST_SOURCE } from '../form/engine'
   import type { FieldSpec } from '../shared/config'
   import { formatPhone } from '../shared/region'
+  import { erasePersonal } from './api'
   import type { Status } from './api'
   import { summarize } from './car'
   import { reply } from './contact'
@@ -27,6 +28,22 @@
   const car = $derived(lead ? summarize(present, lead) : null)
   const position = $derived(dash.navIds.indexOf(dash.openId ?? -1))
   const purged = $derived(Boolean(lead?.purgedAt))
+
+  let removing = $state(false)
+  const erased = $derived(Boolean(dash.config.consentRevision && (purged || lead?.erasing)))
+
+  async function erase(id: number) {
+    if (removing || !window.confirm(t('dashboard.lead.erase_confirm'))) return
+    removing = true
+    try {
+      await erasePersonal(id)
+      window.location.reload()
+    } catch {
+      removing = false
+      window.alert(t('dashboard.lead.erase_failed'))
+      window.location.reload()
+    }
+  }
 
   const steps = dash.config.preset.steps.filter((step) => step.enabled)
   const submitIndex = steps.findIndex((step) => step.submit)
@@ -143,7 +160,7 @@
             </div>
             <div class="title-row">
               <div class="title-block">
-                <h2 style:font-size={dash.desk ? '50px' : '40px'}>{car.title}</h2>
+                <h2 style:font-size={dash.desk ? '50px' : '40px'}>{erased ? t(lead.erasing ? 'dashboard.lead.erase_pending' : 'dashboard.lead.erased') : car.title}</h2>
                 <span class="sub">{car.sub}</span>
               </div>
               <div class="price-block">
@@ -157,6 +174,7 @@
             </div>
           </div>
 
+          {#if !erased}
           <div class="box">
             <div class="box-head">
               <span id="status-label" class="box-title">{t('dashboard.lead.status_title')}</span>
@@ -309,6 +327,7 @@
             {/each}
           </div>
 
+          {/if}
           <div class="activity">
             <span class="mono-label activity-head">{t('dashboard.lead.activity')}</span>
             {#each lead.events as event (event.id)}
@@ -323,6 +342,9 @@
               <span class="log-text">{t('dashboard.lead.received_via', { source: lead.sourceLabel })}</span>
               <span class="log-when">{dash.fmt.when(lead.createdAt)}</span>
             </div>
+            {#if dash.config.consentRevision && !erased}
+              <button class="erase" disabled={removing} onclick={() => lead && erase(lead.id)}>{t('dashboard.lead.erase')}</button>
+            {/if}
           </div>
         </div>
       {/if}
@@ -347,6 +369,18 @@
 {/if}
 
 <style>
+  .erase {
+    color: #ff998d;
+    font: inherit;
+    border: 1px solid #ff998d55;
+    background: transparent;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 20px;
+    width: 100%;
+    cursor: pointer;
+  }
+
   .overlay {
     position: absolute;
     inset: 0;

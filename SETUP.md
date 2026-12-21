@@ -302,6 +302,10 @@ or say where it is (Downloads, Desktop); copy it into the folder yourself.
 The business card is asked about later, in step 9.
 
 **Privacy policy** (the business is responsible for sellers' data)
+For Russia follow [the RU checklist](docs/ru-launch.md) before deployment.
+Keep both document sections. Confirm the erasure deadlines with the owner.
+Use synthetic records until the owner completes the launch checks.
+
 - Who runs the business: the policy and the consent name them as the
   operator of sellers' data (`OPERATOR_NAME`). Ask it first, with buttons:
   - A company: its legal name, e.g. "Lone Star Car Buyers LLC".
@@ -318,7 +322,7 @@ The business card is asked about later, in step 9.
   up over it.
 - An email for privacy requests (`OPERATOR_EMAIL`): any mailbox they read,
   a separate one for the business if they have it.
-- A mailing address, optional (`OPERATOR_ADDRESS`).
+- A mailing address, required for Russia and optional elsewhere (`OPERATOR_ADDRESS`).
 - The date the policy takes effect: today unless they say otherwise
   (`POLICY_EFFECTIVE_DATE`, `YYYY-MM-DD`).
 
