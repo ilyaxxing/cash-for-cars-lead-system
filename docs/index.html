@@ -128,20 +128,6 @@
     .toast.shown { transform: translate(-50%, 0); }
     .toast:hover { filter: brightness(1.08); }
     .toast:focus-visible { outline-color: var(--text); }
-    .maker { margin-top: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 20px; }
-    .maker .fields { display: flex; flex-wrap: wrap; gap: 12px; }
-    .maker label { display: grid; gap: 6px; color: var(--muted); font-size: 14px; }
-    .maker input[type="text"] { width: min(320px, 70vw); min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 400 16px Geist, sans-serif; }
-    /* The page's own arrow, set in from the edge like the text: the system's sits against the border. */
-    .maker select { -webkit-appearance: none; appearance: none; min-height: 46px; padding: 0 44px 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a5a7a2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 16px center / 12px 12px; color: var(--text); font: 400 16px Geist, sans-serif; cursor: pointer; }
-    .maker input[type="text"]:hover, .maker select:hover, .maker input[type="color"]:hover { border-color: var(--faint); }
-    .maker input[type="color"] { width: 64px; height: 46px; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
-    .maker .link { margin-top: 16px; font: 500 14px/1.6 "Geist Mono", ui-monospace, monospace; overflow-wrap: anywhere; color: var(--text); }
-    .maker .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-    .maker .actions .button { min-height: 46px; padding: 0 18px; font-size: 15px; cursor: pointer; }
-    .maker .actions .button.primary { border: 0; }
-    .maker .warn { margin: 10px 0 0; color: #ffb4a6; font-size: 14px; }
-    .maker .hint { text-align: left; margin: 14px 0 0; color: var(--muted); font: 400 14px/1.5 Geist, sans-serif; text-wrap: pretty; }
     .needs, .econ { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 32px; }
     .point ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 15.5px; }
     .point li + li { margin-top: 4px; }
@@ -197,6 +183,7 @@
       .flow.sent .wire i { animation: none; }
     }
   </style>
+  <link rel="stylesheet" href="maker/studio.css">
 </head>
 <body>
   <div class="wrap">
@@ -340,14 +327,23 @@
 
     <section id="show">
       <div class="kicker">Show it to a client</div>
-      <h2>A demo in the buyer's own name.</h2>
-      <p class="sub">The page to send a car buyer you are talking to: the same live demo in their business's name, color and language, and what it does for them. No prices, no setup details, no GitHub.</p>
-      <p class="sub">Where to find buyers, the first message and answers to their questions are in <a href="https://github.com/ilyaxxing/cash-for-cars-lead-system/blob/main/docs/first-client.md">Getting your first client</a>.</p>
+      <h2>Personalize the demo site.</h2>
+      <p class="sub">Send the buyer one link to try the seller form and see new leads in their dashboard.</p>
       <div class="maker">
-        <div class="fields">
-          <label>Business name<input type="text" id="maker-name" maxlength="40" placeholder="Rapid Cash Cars" autocomplete="off"></label>
-          <label>Color<input type="color" id="maker-color" value="#c7f747"></label>
-          <!-- One option per folder in countries/ (tests/test_countries.py checks). -->
+        <div class="delivery">
+          <div class="destination">
+            <div class="link-title"><i data-i="link"></i>Live demo link</div>
+            <a id="maker-link" dir="ltr" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <div class="send">
+            <a class="button ghost" id="maker-open" target="_blank" rel="noopener noreferrer">Open site<i data-i="out"></i></a>
+            <button class="button primary" id="maker-copy" type="button"><i data-i="copy"></i>Copy demo link</button>
+          </div>
+        </div>
+
+        <div class="maker-fields site-settings">
+          <div class="between"><strong>Website settings</strong><button type="button" id="reset"><i data-i="reset"></i>Reset all</button></div>
+          <label>Business name<input type="text" id="maker-name" value="Rapid Cash Cars" maxlength="40" autocomplete="off" placeholder="Rapid Cash Cars"></label>
           <label>Country and language<select id="maker-country">
             <option value="us">United States · English</option>
             <option value="us-es">United States · Español</option>
@@ -361,15 +357,37 @@
             <option value="es">Spain · Español</option>
             <option value="pl">Poland · Polski</option>
           </select></label>
+          <p class="hint" id="translated" hidden>AI translation. Ask a native speaker to review it before sharing.</p>
+          <div class="between shade"><label for="hex">Brand color</label><input id="hex" maxlength="7" value="#C7F747" autocomplete="off" spellcheck="false"></div>
+          <div id="palette" role="group" aria-label="Brand colors"></div>
+          <p class="warn" role="alert" id="maker-warn" hidden></p>
+          <p class="hint">Changes here update both the live link and the preview image.</p>
         </div>
-        <p class="hint">Every language but English was translated by AI: have someone who speaks it read the page before you send it.</p>
-        <div class="link" id="maker-link"></div>
-        <p class="warn" id="maker-warn" hidden>Too dark for the app's dark screens, so the link leaves it out. Pick a lighter shade.</p>
-        <div class="actions">
-          <button class="button primary" id="maker-copy" type="button">Copy link</button>
-          <a class="button ghost" id="maker-open" target="_blank" rel="noopener">Open</a>
+
+        <div class="showcase maker-fields">
+          <div class="between"><strong>Preview image</strong><span class="optional">Optional</span></div>
+          <div class="art">
+            <canvas width="2400" height="1260" id="poster" aria-label="Seller form, buyer app and both sides of the QR card"></canvas>
+            <button type="button" aria-label="Enlarge preview" id="expand" disabled><i data-i="expand"></i></button>
+            <span id="loading">Preparing preview…</span>
+          </div>
+          <details id="contacts">
+            <summary><span>Logo &amp; contact details</span><span class="scope">Image only</span><i data-i="down"></i></summary>
+            <p class="hint" id="scope-note">Your logo and contact details appear only in the image you copy or download. The demo site stays the same.</p>
+            <div class="brand-row"><canvas id="mini" width="128" height="128"></canvas><input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="upload" class="button ghost"><i data-i="upload"></i>Upload logo</button></div>
+            <label>Contact name<input type="text" id="person" maxlength="28" autocomplete="off"></label>
+            <label>Phone number<input type="tel" id="phone" maxlength="24" autocomplete="off"></label>
+            <label>Telegram username<input type="text" id="tg" placeholder="@username" maxlength="33" autocomplete="off"></label>
+          </details>
+          <div class="exports">
+            <button class="button ghost" type="button" id="copyPic" disabled><i data-i="copy"></i>Copy preview image</button>
+            <button class="button ghost" type="button" id="save" disabled><i data-i="download"></i>Download PNG</button>
+          </div>
         </div>
+        <dialog id="full" aria-label="Preview image"><div id="zoom"></div><button id="close" type="button" aria-label="Close preview"><i data-i="close"></i></button></dialog>
+        <div id="feedback" role="status" hidden></div>
       </div>
+      <p class="guide"><a href="https://github.com/ilyaxxing/cash-for-cars-lead-system/blob/main/docs/first-client.md">Getting your first client ↗</a></p>
     </section>
 
     <section id="series">
@@ -542,46 +560,6 @@
       }
     })();
   </script>
-  <script type="module">
-    // The link maker: the page for car buyers with a business's name and color,
-    // checked the way an instance checks BRAND_COLOR. The page is a site of its
-    // own (tools/make_buyer_site.py), so a buyer cannot shorten its address
-    // to this page.
-    import { accentVariables } from './demo/brand.js';
-
-    const BUYER_SITE = 'https://car-buyer-demo.github.io/';
-
-    const name = document.getElementById('maker-name');
-    const color = document.getElementById('maker-color');
-    const country = document.getElementById('maker-country');
-    const output = document.getElementById('maker-link');
-    const open = document.getElementById('maker-open');
-    const copy = document.getElementById('maker-copy');
-    const warn = document.getElementById('maker-warn');
-    function update() {
-      // The United States is the site's root, every other country a folder.
-      const url = new URL(country.value === 'us' ? '' : `${country.value}/`, BUYER_SITE);
-      if (name.value.trim()) url.searchParams.set('name', name.value.trim());
-      const usable = accentVariables(color.value) !== null;
-      if (usable && color.value.toLowerCase() !== '#c7f747') url.searchParams.set('color', color.value.slice(1));
-      warn.hidden = usable;
-      url.hash = '';
-      output.textContent = url.href;
-      open.href = url.href;
-    }
-    name.addEventListener('input', update);
-    color.addEventListener('input', update);
-    country.addEventListener('change', update);
-    copy.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(output.textContent);
-        copy.textContent = 'Copied';
-      } catch {
-        copy.textContent = 'Select the link above';
-      }
-      setTimeout(() => { copy.textContent = 'Copy link'; }, 1800);
-    });
-    update();
-  </script>
+  <script type="module" src="maker/studio.js"></script>
 </body>
 </html>

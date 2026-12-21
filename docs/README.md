@@ -61,6 +61,16 @@ recolors the apps as an instance would (`frontend/src/demo/palette.ts`
 follows `app/branding/colors.py`); the static pages import that from
 `demo/brand.js`.
 
+**Personalized demos.** The project page's link maker can export a personalized PNG to
+send separately. Its logo and contact fields stay in the browser and are
+drawn only on that image. Both QR codes open the same buyer demo.
+
+The maker in `docs/maker/` uses screenshots of the fictional BMW inquiry
+and seller form. English-speaking US, Canadian and UK visitors share the
+same seller screenshot. Update the matching screenshots when the screens
+change. The demo build regenerates `maker/content.js` and `maker/fonts.css`
+from the country data and the demo's QR and font assets.
+
 **The buyer site.** The page installers send a car buyer lives at
 https://car-buyer-demo.github.io/, a site of its own (the `car-buyer-demo`
 organization's GitHub Pages), so a buyer who shortens the address cannot
@@ -73,7 +83,8 @@ filled in from each country's `demo.yaml`. A link to it in a messenger
 shows a preview: the country's headline and description, and a picture of
 the headline and the sample card drawn at build time. Messengers read the
 page as it is served, so the preview never carries the name from a named
-link; robots.txt keeps search engines out and lets the preview fetchers in.
+link. The site lets preview fetchers in and asks search engines to stay out.
+
 To publish a change (or a rebuilt demo), build it into a clone of the site's
 repository and push, with a neutral commit message:
 
