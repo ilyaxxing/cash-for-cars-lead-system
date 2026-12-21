@@ -20,9 +20,11 @@ they sound like you, and keep what works.
    listing.
 3. **Make their demo.** In the link maker on the
    [project page](https://ilyaxxing.github.io/cash-for-cars-lead-system/#show),
-   type the business's name and pick its color. The link opens the page for
-   car buyers in their own name, with the live demo and no prices or setup
-   details. Send that link, not this repository.
+   enter the business name, choose the country and language, and pick a brand
+   color. Use **Open site** to check the buyer's page, then **Copy demo link**.
+   Buyers can try the form and dashboard without seeing prices or setup details.
+   Optionally, send the preview image alongside the link. A logo and contact
+   details added there appear only in the image.
 
 ## Where to find them
 

@@ -160,6 +160,26 @@ def test_the_link_maker_offers_every_country():
         assert label == demo_of(code)["label"]
 
 
+def test_link_maker_previews_match_the_built_demo():
+    folder = BASE_DIR / "docs" / "maker"
+    module = (folder / "content.js").read_text(encoding="utf-8")
+    translations = json.loads(module.split("export const dict = ")[1].rstrip(";\n"))
+    assert sorted(translations) == CODES
+    (qr,) = re.findall(r'from "([^"]+)"', module)
+    assert (folder / qr).is_file()
+    fonts = re.findall(r"url\(([^)]+)\)", (folder / "fonts.css").read_text(encoding="utf-8"))
+    assert fonts and all((folder / font).is_file() for font in fonts)
+    for code, text in translations.items():
+        demo = demo_of(code)
+        assert text["brand"] == demo["business"]["brand_name"]
+        assert text["lang"] == demo["lang"]
+        intro = DEFAULT if code in {"ca", "gb"} else code
+        for screenshot in (f"{intro}-intro.jpg", f"{code}-inbox.jpg"):
+            with Image.open(folder / screenshot) as image:
+                assert image.format == "JPEG"
+                image.verify()
+
+
 RIVALS = ("we buy any car", "compramos tu coche", "wir kaufen dein auto", "wir kaufen ihr auto")
 
 
